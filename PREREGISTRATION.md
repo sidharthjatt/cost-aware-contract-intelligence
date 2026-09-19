@@ -6007,3 +6007,9 @@ followed (§3ai). **E3** has **no verdict**: its statistic is ambiguous and both
 recorded with neither adopted (§3bj). **E6** was **restated**, not rejected — its premise was
 falsified and the restatement (E6-A, §3av) carries the verdict. **E2**, **E7** and **C1** were
 never run.
+
+**Section numbering.** Entry letters run §3a–§3bs with one gap: **§3bo was never used.** The
+letter was skipped when §3bp was numbered on 2026-09-13, and no section was ever written
+under it — it appears nowhere in this file, in any commit, or in any working record. Nothing
+is missing from this log, and the letters are deliberately **not** renumbered, since §3bp–§3bs
+are cited from `REPORT.md` and from commit messages.
