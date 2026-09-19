@@ -175,14 +175,14 @@ this does not change any conclusion, but the number must be what it says it is.
 
 | id | description | accept rule | status |
 |----|-------------|-------------|--------|
-| C3 | Measure seed-variance and paired-bootstrap floors | descriptive — no accept rule; **gates E2, E3, E7** | planned |
-| E1 | Tier 0: DeBERTa-v3-base, CE baseline, 3 seeds | **macro-F1 ≥ 0.80 on `test_3000`, measured on the ONNX-INT8 artefact**, FP32 reported alongside. Anchored to LexGLUE Table 3 (DeBERTa m-F1 83.1) | planned |
+| C3 | Measure seed-variance and paired-bootstrap floors | descriptive — no accept rule; **gates E2, E3, E7** | **MEASURED (§3ae) — `seed_sd = 0.003195` across seeds on `train_holdout_3000`, giving a substituted margin of 0.00886: **regime A**, comfortably testable. E3's 0.01 tolerance therefore stands rather than being voided. E2 and E7 were still never run.** |
+| E1 | Tier 0: DeBERTa-v3-base, CE baseline, 3 seeds | **macro-F1 ≥ 0.80 on `test_3000`, measured on the ONNX-INT8 artefact**, FP32 reported alongside. Anchored to LexGLUE Table 3 (DeBERTa m-F1 83.1) | **NOT ACCEPTED: INT8 `test_3000` 3-seed mean 0.752252 ± 0.005593 (0.7582 / 0.7514 / 0.7471), short of the 0.80 bar by 0.0477. Diagnosed as undertraining and retried as E1b (§3ar, §3bi).** |
 | E1b | Tier 0 retrained at **10 epochs**, all else identical to E1 | **macro-F1 ≥ 0.80 on `test_3000`, INT8, mean over 3 seeds** — the SAME bar as E1. Seed 1 first; seeds 2–3 gated on it | **NOT ACCEPTED (§3bi): 0.798744 ± 0.007018, short by 0.0013 = 0.18σ. Undertraining supported by the ONE-VARIABLE within-host comparison — +0.0385 vs the 3-epoch host baseline, n = 1 (§3ak/§3at) — without reaching the bar. The cross-host +0.0465 / 8.31σ is DESCRIPTIVE ONLY. Seed 1 breaches E3's 0.01 quantisation tolerance at −0.0137** |
 | E2 | Tier 0 loss arms vs E1 (sqrt-inv-freq, effective-number, inv-freq) | best arm beats E1 by **≥ √2·1.96·seed_sd** (paired, same rows) — **NOT YET SETTABLE** | **[C3-gated]** |
 | E3 | INT8 vs FP32 at the deployed precision | **\|INT8 − FP32\| ≤ 0.01** macro-F1, paired — **the text names NO seed aggregation (§3bj.1)** | **MEASURED on both Tier 0 families; VERDICT WITHHELD pending the statistic (§3bj, §4).** Scope: **artefact-general across Tier 0, not E1-scoped** (§3bi). Tolerance stands at 0.01 (C3 `seed_sd = 0.003195`). **E1** −0.005378 / −0.008317 / −0.000693, mean −0.004796 — **passes under both readings**. **E1b** −0.013668 / −0.001751 / −0.007598, mean −0.007672 — **FAILS per-seed, PASSES on the mean** |
 | E4 | Tier 1: Qwen2.5-1.5B-Instruct LoRA, 3 seeds | macro-F1 **≥ E1 + 0.04** = **0.7923** (E1 INT8 0.7523, §3ar) | **seed 1: 0.7254 — misses by 0.0669 = 12× test_3000 σ** |
 | E4b | Two-tier `Tier 0 → Claude` fallback | E6's rule with Tier 1 removed. **Registered before E4 runs** | **SUPERSEDED BY MEASUREMENT (E4b-A, §3av)** — the E6 frontier IS this configuration; no Tier 1 experiment remains |
-| E5 | Routing signal: margin vs max-softmax vs entropy | best **AUROC ≥ 0.75** AND **≥ 0.05** above worst, on `dev_2000` only | planned |
+| E5 | Routing signal: margin vs max-softmax vs entropy | best **AUROC ≥ 0.75** AND **≥ 0.05** above worst, on `dev_2000` only | **RUN (§3ai) — the registered spread clause fires: spread of means 0.0072 (INT8) / 0.0050 (FP32), both far below 0.05, while best AUROC ≥ 0.75 is met at both precisions. Signal choice does not matter; `margin` retained per the clause's own instruction. Rank order is NOT reproducible across seeds.** |
 | E6 | **Cost-vs-volume break-even curve** — the headline | (1) within **0.04** macro-F1 of Sonnet-5-alone — **MET TRIVIALLY**; (2) finite crossover **V\* ≤ V_max** and (3) asymptote **< 50%** of Sonnet-5 — **PREMISE-FALSIFIED**. **V\* is reported, not tested** | **RESTATED → E6-A (§3av); verdict UNCHANGED** |
 | E7 | `max_length` 256 vs 512 ablation | loses **< 0.02** macro-F1 paired AND **≥ 1.5×** faster; per-class deltas required | planned **[C3-gated]** |
 | E8 | Few-shot vs zero-shot Sonnet-5, paired on 1,000 rows | **`fraction_closed` ≥ 0.50 AND paired-bootstrap CI excludes 0** ⇒ premise live, defer restatement; **≤ 0.20** ⇒ capability not prompting. Band in full below | **registered — see E8 below** |
@@ -1404,7 +1404,9 @@ reproduced **within 4 ULP** (`test_3000_fp32` 3 ULP, `test_3000_int8` 0 ULP,
 Kaggle's own values are **untouched**; `classes_averaged: 100` and a
 `registered_scorer_backfill` block were added beside them. **The list did not grow.**
 
-### 3bs. THE MARGIN DOES NOT DETECT OUT-OF-DISTRIBUTION INPUT (2026-09-14)
+### 3bs. THE MARGIN DOES NOT DETECT OUT-OF-DISTRIBUTION INPUT (2026-09-13)
+
+> **Date corrected in place.** This entry was first written as `2026-09-14`. It was registered on **2026-09-13**, the same day as §3bq and §3br and the commit that added it. The date only was corrected; no measurement, claim or wording in this section changed.
 
 **Found by a user pasting a paragraph into the demo**, not by any experiment here: a
 technical passage about credit-risk modelling came back **`General`, 93.8%, CLEARED, no
@@ -5993,4 +5995,15 @@ final report.
 
 | id | description | what happened | why rejected |
 |----|-------------|---------------|--------------|
-| _(none yet)_ | | | |
+| **E1** | Tier 0: DeBERTa-v3-base, CE baseline, 3 seeds | INT8 `test_3000` 3-seed mean **0.752252 ± 0.005593** (0.7582 / 0.7514 / 0.7471) | Short of the registered **0.80** bar by **0.0477**. Diagnosed as undertraining, which E1b was registered to test (§3ar, §3bi) |
+| **E1b** | Tier 0 retrained at 10 epochs, all else identical to E1 | INT8 `test_3000` 3-seed mean **0.798744 ± 0.007018**; FP32 0.806416 | Short of the **same 0.80** bar by **0.001256 = 0.18σ**. The registered text anticipated a near-miss and forbade relaxing the rule afterwards, so it is reported as a near-miss, not a pass. The FP32 figure clears the bar but the rule names the INT8 artefact (§3bi) |
+| **E4** | Tier 1: Qwen2.5-1.5B-Instruct QLoRA | seed 1 `test_3000` macro-F1 **0.7254**; seeds 2–3 not run | Misses the registered **0.7923** bar (`E1 + 0.04`) by **0.0669 ≈ 12× test_3000 σ**. Tier 1 is absent from the served architecture by this measurement, not by omission (§3av, E4b-A) |
+| **C2** | Few-shot confidence anchoring probe (Sonnet 5 only) | sd ratio **0.8837** (spread narrowed ~12%); few-shot mode **0.85** | **Fails both clauses**: sd ratio vs bar ≤ 0.5, and mode vs the ±0.02-of-0.90 window. What stands is that compression is untouched by the anchor; the stronger "intrinsic to the model" inference was **withdrawn** in §3ap(A) as resting on a clause that never fired |
+| **C4** | Exemplar class over-prediction probe | `Governing Laws` (3× in the exemplar set) moved **5.80% → 5.90%**, a ratio of **1.02×** — one row in 1,000 | **Fails both clauses**: ratio vs bar ≥ 2×, and the 3× shift (+0.10pp) against the largest 1× shift (+0.80pp). The safe statement is that no class shifted materially, since the 1× comparison classes sit on single-digit counts |
+
+**Not listed here, and why.** **E5** met its registered spread clause rather than failing it:
+the clause explicitly instructed what to do when spread < 0.05, and that instruction was
+followed (§3ai). **E3** has **no verdict**: its statistic is ambiguous and both readings are
+recorded with neither adopted (§3bj). **E6** was **restated**, not rejected — its premise was
+falsified and the restatement (E6-A, §3av) carries the verdict. **E2**, **E7** and **C1** were
+never run.
