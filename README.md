@@ -101,8 +101,9 @@ Hub at a pinned commit and bakes it into the image.
 The service takes `POST /classify` with `{"text": "..."}`, and also serves `/health` and a
 demo page at `/`. On startup it checks itself on 200 fixed clauses and returns 503 until
 that check passes, which takes about 2.5 minutes in Docker on a Mac. A copy runs on Cloud
-Run at <https://cost-aware-contract-intelligence-111680840326.asia-south1.run.app>. It scales to zero, so
-the first request after a quiet period waits for the same check.
+Run at <https://cost-aware-contract-intelligence-111680840326.asia-south1.run.app>.
+It scales to zero, so the first request after an idle period waits about 1.5 minutes
+while the model checks itself.
 
 Training needs a Kaggle GPU. Each file in `training/` starts with the `pip install` line to
 run in a first cell. Restart the kernel, then run the file in a second cell. Setting
