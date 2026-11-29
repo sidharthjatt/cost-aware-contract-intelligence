@@ -1,57 +1,42 @@
 [project]
 name = "reasonable-doubt"
-version = "0.1.0"
-description = "3-tier cascade for legal contract clause classification (LEDGAR), measured on a cost-vs-accuracy Pareto frontier."
+version = "0.2.0"
+description = "LEDGAR contract clause classification: fine-tuned DeBERTa, a QLoRA baseline and a Claude baseline, compared on macro-F1 and cost."
 requires-python = ">=3.11"
 
-# Local (Apple Silicon) dependencies only. See CLAUDE.md: bitsandbytes is CUDA-only
-# and must never be installed or imported locally; Kaggle deps live in
-# requirements-kaggle.txt and are installed inside the Kaggle runtime.
+# Local (Mac, CPU) dependencies for evaluation, serving and tests. Training runs on
+# Kaggle GPUs and installs its own pinned packages (see training/*.py). bitsandbytes is
+# CUDA-only and is not installed here.
 dependencies = [
   "datasets>=2.19",
-  "pyyaml>=6.0",
   "numpy>=1.26",
-  "pandas>=2.2",
-  "scikit-learn>=1.5",
-  "anthropic>=0.40",
-  "httpx>=0.27",
-  "tenacity>=8.3",
+  "pyyaml>=6.0",
   "pydantic>=2.7",
-  "typer>=0.12",
-  "rich>=13.7",
-  "python-dotenv>=1.0",
+  "scikit-learn>=1.5",
+  "onnxruntime==1.29.0",          # the version every artefact was produced and scored with
+  "transformers>=4.44,<4.58",
+  "sentencepiece>=0.2",
+  "protobuf>=4.25",               # needed by the DeBERTa tokenizer
   "fastapi>=0.111",
   "uvicorn>=0.30",
-  "matplotlib>=3.8",   # scripts/build_frontier.py — E6 figure generation
-  "onnxruntime>=1.18",
-  "transformers>=4.44",
-  "sentencepiece>=0.2",
-  "protobuf>=4.25",  # required by transformers to load the DeBERTa SentencePiece model
-  "tqdm>=4.66",
+  "matplotlib>=3.8",
+  "anthropic>=0.40",              # only scripts/run_llm_baseline.py uses it
+  "python-dotenv>=1.0",
 ]
 
 [project.optional-dependencies]
-# Local MLX training/serving path (Apple Silicon only).
-mlx = [
-  "mlx>=0.15",
-  "mlx-lm>=0.14",
-]
 dev = [
   "pytest>=8.2",
-  "ruff>=0.5",
+  "httpx>=0.27",                  # FastAPI TestClient
 ]
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools.packages.find]
-where = ["."]
-include = ["src*"]
-
-[tool.ruff]
-line-length = 100
-target-version = "py311"
+[tool.setuptools]
+packages = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
