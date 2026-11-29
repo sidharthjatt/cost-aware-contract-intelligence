@@ -239,7 +239,7 @@ local_hardware:
         J/request is the marginal figure (15.6350 W / 30.9137 req/s), marginal rather
         than load for the same reason as the INT8 row. At the assumed $0.0847/kWh this
         is $1.189724e-05 per 1000 clauses, 1/36,656 of Sonnet 5's measured $0.43610 per
-        1000. With the capital term ($633.86 / 731,170,028 lifetime requests) the served
+        1000. With the capital term ($633.86 / 731,170,832 lifetime requests) the served
         local cost is $0.00087881 per 1000 clauses. The tariff is assumed, not measured,
         and every USD figure here inherits that. resolve_tariff in src/evaluation.py
         uses it only when the caller passes allow_assumed=True. This is SoC package
