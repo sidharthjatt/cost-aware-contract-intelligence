@@ -542,8 +542,8 @@ def resolve_tariff(hw: dict, *, allow_assumed: bool = False) -> Tariff:
         )
     return Tariff(
         float(assumed), True,
-        "ASSUMED: ~Rs 8/kWh guess at a Rajasthan domestic slab, supplied in "
-        "conversation, never verified against a bill",
+        "assumed: about Rs 8/kWh, a guess at a Rajasthan domestic tariff, never "
+        "checked against a bill",
     )
 
 
