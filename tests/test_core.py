@@ -1,4 +1,4 @@
-"""Core tests: data layer, metrics and statistics, LLM cost and batch plumbing.
+"""Core tests: data layer, metrics and statistics, LLM cost, batch join and spend ledger.
 
 Golden values come from committed files (results/, configs/) or from Anthropic's
 published pricing example. No test calls an API or needs the model files.
@@ -302,25 +302,6 @@ def test_unreported_cache_fields_cannot_be_priced():
         u.as_cost_kwargs()
 
 
-def test_cache_key_includes_model_and_decoding_params():
-    msg = [{"role": "user", "content": "x"}]
-    a = llm.CacheKey.build("anthropic", "claude-sonnet-5", system="s", messages=msg, params={"max_tokens": 40})
-    b = llm.CacheKey.build("anthropic", "claude-haiku-4-5-20251001", system="s", messages=msg, params={"max_tokens": 40})
-    c = llm.CacheKey.build("anthropic", "claude-sonnet-5", system="s", messages=msg, params={"max_tokens": 41})
-    assert len({a.digest, b.digest, c.digest}) == 3
-
-
-def test_response_cache_round_trip_and_collision(tmp_path):
-    cache = llm.ResponseCache(tmp_path)
-    key = llm.CacheKey.build("anthropic", "m", system="s", messages=[])
-    assert cache.get_or_none(key) is None
-    cache.put(key, {"text": "a"})
-    assert cache.get_or_none(key).response == {"text": "a"}
-    cache.put(key, {"text": "a"})  # identical rewrite is fine
-    with pytest.raises(llm.CacheCollisionError):
-        cache.put(key, {"text": "b"})
-
-
 def test_batch_results_are_joined_on_custom_id_not_position():
     fx = json.loads((ROOT / "tests" / "fixtures" / "batch_responses.json").read_text())
     ids = [llm.custom_id_for(fx["manifest"], i) for i in fx["submitted_row_indices"]]
@@ -363,24 +344,3 @@ def test_spending_needs_confirm_and_respects_the_hard_stop(tmp_path):
         ledger.assert_within_budget(ledger.hard_stop_usd + 1)
     with pytest.raises(llm.LedgerEstimateError):
         ledger.assert_within_budget(est.optimistic)
-
-
-def test_token_counts_are_cached_per_model_and_never_estimated(tmp_path):
-    class Client:
-        calls = 0
-
-        def count_tokens(self, *, model, system, messages):
-            Client.calls += 1
-            return {"a": 10, "b": 13}[model]
-
-    tc = llm.TokenCounter(Client(), cache_root=tmp_path)
-    msgs = [{"role": "user", "content": "x"}]
-    assert tc.count_tokens("a", msgs) == 10 and tc.count_tokens("b", msgs) == 13
-    assert tc.count_tokens("a", msgs) == 10 and Client.calls == 2
-
-    class Broken:
-        def count_tokens(self, **kw):
-            raise ConnectionError("offline")
-
-    with pytest.raises(llm.TokenCountUnavailable):
-        llm.TokenCounter(Broken(), cache_root=tmp_path / "x").count_tokens("a", msgs)

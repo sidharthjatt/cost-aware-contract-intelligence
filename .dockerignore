@@ -6,7 +6,6 @@
 .venv/
 venv/
 results/
-cache/
 models/
 training/
 tests/

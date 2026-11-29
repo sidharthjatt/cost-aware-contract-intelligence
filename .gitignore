@@ -1,7 +1,3 @@
-# API response cache: never committed
-/cache/*
-!/cache/.gitkeep
-
 # Model weights and other large artefacts
 /models/
 /checkpoints/

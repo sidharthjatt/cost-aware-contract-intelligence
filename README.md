@@ -108,7 +108,7 @@ run in a first cell. Restart the kernel, then run the file in a second cell. Set
 
 ```
 src/data.py            LEDGAR loading, split guards, labels, manifests, prompts, output schema
-src/llm.py             Batch API client, response cache, usage and cost, spend ledger
+src/llm.py             Batch API client, usage and cost, spend ledger
 src/evaluation.py      metrics, bootstrap, McNemar, routing signals, calibration, cost model
 src/service.py         FastAPI app, ONNX encoder, startup check (demo page in src/static/)
 training/              Kaggle training scripts for DeBERTa and QLoRA
