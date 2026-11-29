@@ -159,7 +159,7 @@
         "artefact": "E1b seed 1",
         "fp32": 0.8114655856105638,
         "int8": 0.000166,
-        "note": "INT8 at chance on a 100-class problem, no error raised.",
+        "note": "INT8 scores effectively zero, with no error raised.",
         "source": "tier0_ce10ep_seed1.json (Kaggle run JSON)"
       },
       {
@@ -170,11 +170,11 @@
           "avx512f": null,
           "avx2": null
         },
-        "metric": "canary accuracy, 200 TRAIN rows",
+        "metric": "canary accuracy, 200 train rows",
         "artefact": "E1 seed 1",
         "fp32": 0.915,
         "int8": 0.64,
-        "note": "Same physical CPU as the arm64 host. INT8 diverged; the canary refused.",
+        "note": "Same physical CPU as the arm64 host. INT8 results differed and the startup check refused to serve.",
         "source": "PREREGISTRATION \u00a73bf/\u00a73bg"
       },
       {
@@ -185,7 +185,7 @@
           "avx512f": true,
           "avx2": true
         },
-        "metric": "canary accuracy, 200 TRAIN rows",
+        "metric": "canary accuracy, 200 train rows",
         "artefact": "E1b seed 1",
         "fp32": 0.955,
         "int8": null,
@@ -193,25 +193,25 @@
         "source": "PREREGISTRATION \u00a73bn"
       },
       {
-        "host": "Cloud Run x86, NO VNNI",
+        "host": "Cloud Run x86, no VNNI",
         "machine": "x86_64",
         "isa": {
           "avx512_vnni": false,
           "avx512f": false,
           "avx2": true
         },
-        "metric": "canary accuracy, 200 TRAIN rows",
+        "metric": "canary accuracy, 200 train rows",
         "artefact": "E1b seed 1",
         "fp32": 0.955,
         "int8": null,
-        "note": "Instance 65b67a604cb6, revision -00009-99j. FP32 does not collapse on the hardware class where INT8 scored 0.000166. CANARY-LEVEL EVIDENCE, not a test_3000 score.",
+        "note": "Instance 65b67a604cb6, revision -00009-99j. FP32 passes on the hardware class where INT8 scored 0.000166. This is startup-check evidence, not a test_3000 score.",
         "source": "PREREGISTRATION \u00a73bq"
       }
     ],
     "source": "results/isa_matrix.json"
   },
   "int8_collapse": {
-    "caption": "Same weights, same 3,000 rows. INT8 falls to chance on a CPU without AVX-512 VNNI, and raises no error doing it.",
+    "caption": "Same weights, same 3,000 rows. INT8 scores effectively zero on a CPU without AVX-512 VNNI, and raises no error.",
     "rows": [
       {
         "isa": "macOS arm64",
@@ -425,7 +425,7 @@
       "flagged": false
     },
     "n_distinct_labels_when_unflagged": 8,
-    "caveat": "Hand-written probes, not a sample from any distribution: these rates describe these twenty inputs and nothing wider.",
+    "caveat": "These are hand-written probes, not a sample, so the rates describe only these twenty inputs.",
     "source": "results/ood_probe.json"
   }
 }
