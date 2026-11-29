@@ -5,8 +5,7 @@ is a small fine-tuned model good enough, or is it worth paying for a large langu
 It compares a fine-tuned DeBERTa encoder, a QLoRA-tuned Qwen model and zero-shot Claude
 on macro-F1 and on cost per clause.
 
-The project was previously called Reasonable Doubt. The model repository, the Cloud Run
-service and some older links still use that name.
+The project was previously called Reasonable Doubt.
 
 ## Data
 
@@ -102,7 +101,7 @@ Hub at a pinned commit and bakes it into the image.
 The service takes `POST /classify` with `{"text": "..."}`, and also serves `/health` and a
 demo page at `/`. On startup it checks itself on 200 fixed clauses and returns 503 until
 that check passes, which takes about 2.5 minutes in Docker on a Mac. A copy runs on Cloud
-Run at <https://reasonable-doubt-111680840326.asia-south1.run.app>. It scales to zero, so
+Run at <https://cost-aware-contract-intelligence-111680840326.asia-south1.run.app>. It scales to zero, so
 the first request after a quiet period waits for the same check.
 
 Training needs a Kaggle GPU. Each file in `training/` starts with the `pip install` line to
