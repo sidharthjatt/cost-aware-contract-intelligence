@@ -5,51 +5,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cost-Aware Contract Intelligence: contract clause classifier</title>
 <style>
-/* THE PAGE OPENS WITH THE PROBLEM, NOT THE TOOL. Two costs for the same 3,000 clauses
-   facing each other at display size, accuracy under each, before anything is explained.
-   Everything after that is how the comparison was established, including the parts that
-   did not work.
-
-   THREE ACCENTS, each with ONE meaning, so none of them has to carry two:
-     vermilion  doubt, collapse, failure
-     pine       confidence, the served path
-     brass      structure: section numbers, links, focus. Never a verdict.
-
-   NO WEBFONTS. System stacks only: zero bytes, zero requests, no FOUT, on a service that
-   already has a cold-start problem.
-
-   ONE FRAMED ELEMENT (the plate), dark in both modes. If it is not the plate, it is not
-   boxed; everything else is hairlines and space.
-
-   EVERY COLOUR PAIRING BELOW IS MEASURED against WCAG AA, in both modes, and the ratios
-   are written next to the tokens. Text is `--ink` or `--mute` and nothing else: a third,
-   fainter grey is what put the page's own caveats at 3.08:1, so hierarchy below `--mute`
-   comes from size and family instead of from lightness. */
+/* Page styles. System fonts only. Text colours meet WCAG AA in both modes; ratios are
+   noted next to each token. */
 :root {
-  /* LIGHT: ledger stock, cool grey-green. Ratios against --page. */
+  /* Light mode. Contrast ratios against --page. */
   --page:#E9EBE4; --sunk:#E1E4DA;
   --ink:#17150F;            /* 15.18 */
   --mute:#6B6659;           /* 4.76  */
   --rule:#C3C8B9; --hair:#DCDFD4;
   --pine:#28564A;           /* 6.93  */
   --verm:#A5301B;           /* 5.75  */
-  --brass:#7A5E0E;          /* 5.09, the gold read at the dark end so it carries on paper */
-  /* THE PLATE IS DARK IN BOTH MODES, so it keeps its own accents in both. Reusing the
-     light-mode vermilion on it measured 2.58:1, so the needs-review state was failing AA in
-     light mode. These are 7.7 / 9.8 / 7.4 there. */
+  --brass:#7A5E0E;          /* 5.09  */
+  /* The result panel is dark in both modes and has its own accents (7.7 / 9.8 / 7.4). */
   --plate:#16181A; --plate-ink:#E4E7DE; --plate-mute:#9AA396; --plate-line:#3A3F42;
   --plate-verm:#F2917A; --plate-pine:#83CFB0; --plate-brass:#C9A227;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
   --pad: clamp(18px, 4vw, 28px);
 }
-/* DARK, DESIGNED RATHER THAN INVERTED. The ground is the same ledger stock in shadow
-   (#0E1211) rather than black, so it keeps a temperature and reads as a surface; body text
-   is warmed toward that stock rather than pure white. The plate cannot be darker here, so
-   it is lit (a screen on a desk rather than a hole in it) at a measured 1.26:1 step plus
-   its hairline. (A plate at the mockup's #1B2220 measures 1.16:1 on this ground, which is
-   the separation failure this design already fixed once.)
-   Ratios against --page: ink 15.62, mute 6.03, pine 9.43, vermilion 7.70, brass 7.80. */
+/* Dark mode. Ratios against --page: ink 15.62, mute 6.03, pine 9.43, vermilion 7.70, brass 7.80. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --page:#0E1211; --sunk:#0A0D0C;
@@ -81,7 +55,7 @@ a { color:var(--brass); text-underline-offset:3px }
            margin:0 0 6px; text-transform:uppercase }
 .mast .sub { font-family:var(--serif); font-size:19px; color:var(--mute); margin:0 }
 
-/* ---------------- the problem ---------------- */
+/* ---------------- headline comparison ---------------- */
 .problem { padding:clamp(48px,8vw,72px) 0 clamp(56px,9vw,88px) }
 .kicker { font-size:13px; letter-spacing:.14em; color:var(--brass); margin-bottom:26px;
           text-transform:uppercase }
@@ -108,8 +82,7 @@ h2.acttitle { font-size:26px; font-weight:600; letter-spacing:.02em; margin:0;
 .actlede { font-family:var(--serif); font-size:19px; color:var(--mute); margin:6px 0 34px;
            max-width:62ch; line-height:1.55 }
 
-/* provenance of the instance that answers, kept and moved next to the instrument it
-   describes rather than under the masthead, where it was the first thing a visitor read. */
+/* Details of the instance that answered. */
 .strip { display:flex; flex-wrap:wrap; gap:10px 34px; padding:14px 0;
          border-top:1px solid var(--hair); border-bottom:1px solid var(--hair);
          margin-bottom:18px }
@@ -146,7 +119,7 @@ textarea::placeholder { color:var(--mute) }
         border-radius:50%; animation:spin .7s linear infinite }
 @keyframes spin { to { transform:rotate(360deg) } }
 
-/* ---------------- the plate ---------------- */
+/* ---------------- result panel ---------------- */
 .plate { background:var(--plate); color:var(--plate-ink); border:1px solid var(--plate-line);
          border-radius:3px; padding:clamp(20px,3.4vw,30px) clamp(18px,3.6vw,32px) 24px }
 .plate .top { display:flex; align-items:flex-start; justify-content:space-between; gap:24px;
@@ -172,7 +145,7 @@ textarea::placeholder { color:var(--mute) }
 .pl-dot { fill:var(--plate-ink) }
 .pl-lab { fill:var(--plate-ink); font-size:12px; font-family:var(--mono); opacity:.9 }
 
-/* ---------------- ranked rows + register ---------------- */
+/* ---------------- ranked classes and details ---------------- */
 .ranked { margin-top:30px }
 .row { display:grid; grid-template-columns:32px 1fr auto; gap:16px; align-items:baseline;
        padding:13px 0; border-bottom:1px solid var(--hair) }
@@ -213,9 +186,7 @@ button.tog[aria-expanded="true"] .caret { transform:rotate(90deg) }
          overflow:hidden; margin-top:12px }
 .bar { height:100%; background:var(--pine); width:0; transition:width 1.1s cubic-bezier(.2,.8,.2,1) }
 .bar.bad { background:var(--verm) }
-/* 0.000166 is 0.0166% of the track: a bar that width is a hairline nobody sees, which
-   under-sells the most alarming number here. The emptiness is DRAWN, and the bar keeps a
-   visible stub at the origin, so the figure carries the weight rather than the geometry. */
+/* The INT8 bar keeps a small stub, since 0.000166 of the width would be invisible. */
 .hatch { position:absolute; inset:0;
          background:repeating-linear-gradient(45deg, transparent 0 6px, var(--rule) 6px 7px) }
 .bar.bad { min-width:3px; position:relative }
@@ -268,45 +239,43 @@ footer nav { font-family:var(--mono); font-size:14px; display:flex; flex-wrap:wr
 
   <header class="mast">
     <h1>Cost-Aware Contract Intelligence</h1>
-    <p class="sub">A clause classifier, and an account of where it fails.</p>
+    <p class="sub">A contract clause classifier, with its measured accuracy, cost and known failure cases.</p>
   </header>
 
   <hr class="rule">
 
-  <!-- ===================== THE PROBLEM ===================== -->
+  <!-- Headline comparison -->
   <section class="problem">
     <div class="kicker" id="k-kick">the same 3,000 contract clauses</div>
     <div class="face">
       <div class="col">
-        <div class="who" id="k-who-a">a frontier model, zero-shot</div>
+        <div class="who" id="k-who-a">a large language model, zero-shot</div>
         <div class="num a" id="k-cost-a">&mdash;</div>
         <div class="unit" id="k-f1-a">&mdash;</div>
       </div>
       <div class="vs">against</div>
       <div class="col right">
-        <div class="who">an encoder fine-tuned for the job, on a CPU</div>
+        <div class="who">a fine-tuned encoder on a CPU</div>
         <div class="num b" id="k-cost-b">&mdash;</div>
         <div class="unit" id="k-f1-b">&mdash;</div>
       </div>
     </div>
     <div class="line measure">
-      <p>Reaching for a frontier model is the reasonable default, because it is the thing
-        that works on everything. On one narrow, high-volume task it is the expensive way
-        to be <em>less</em> accurate.</p>
-      <p class="dim">That is the measurement, not the argument.
-        <span class="gain" id="k-gain">&nbsp;</span> Everything below is how it was
-        established &mdash; including the tier that turned out to be unnecessary, and the
-        case where the model is confidently wrong and says nothing.</p>
+      <p>A general-purpose language model is a common default for text classification. On
+        this task, a fine-tuned encoder running on a CPU was both cheaper and more accurate.</p>
+      <p class="dim"><span class="gain" id="k-gain">&nbsp;</span> The sections below show how
+        this was measured, including the escalation tier that did not help and a case where
+        the model is confidently wrong without flagging it.</p>
     </div>
   </section>
 
   <hr class="rule">
 
-  <!-- ===================== 01 TRY IT ===================== -->
+  <!-- 01 Try it -->
   <section class="act">
     <div class="acthead"><span class="actnum">01</span><h2 class="acttitle">Try it</h2></div>
-    <p class="actlede">One clause in. A label, whether the model will stand behind it, and
-      the shape of its certainty across all 100 classes.</p>
+    <p class="actlede">Paste a clause to get a label, a needs-review flag, and the
+      probability of each of the 100 classes.</p>
 
     <div class="strip" id="prov"><div><span class="k">status</span><span class="v">checking&hellip;</span></div></div>
     <p class="stripnote" id="provnote">&nbsp;</p>
@@ -332,14 +301,14 @@ footer nav { font-family:var(--mono); font-size:14px; display:flex; flex-wrap:wr
         <span class="state idle" id="state">idle</span>
       </div>
       <svg id="chart" role="img" aria-label="Probability by rank across all 100 classes."></svg>
-      <p class="readout" id="readout">No clause loaded. The instrument is on and waiting.</p>
+      <p class="readout" id="readout">No clause classified yet.</p>
       <p class="note" id="pnote" hidden></p>
     </div>
 
     <div id="after"></div>
   </section>
 
-  <!-- ===================== 02 COST ===================== -->
+  <!-- 02 Cost -->
   <section class="finding">
     <div class="acthead"><span class="actnum">02</span><h2 class="acttitle">Cost</h2></div>
     <p class="actlede" id="s2lede">&nbsp;</p>
@@ -355,19 +324,19 @@ footer nav { font-family:var(--mono); font-size:14px; display:flex; flex-wrap:wr
     <p class="fine" id="s2fine">&nbsp;</p>
   </section>
 
-  <!-- ===================== 03 PRECISION ===================== -->
+  <!-- 03 Precision -->
   <section class="finding">
     <div class="acthead"><span class="actnum">03</span><h2 class="acttitle">Precision</h2></div>
-    <p class="actlede">The same weights. The same 3,000 rows. One CPU instruction apart.</p>
+    <p class="actlede">The same weights on the same 3,000 rows, exported at two precisions.</p>
     <div class="duo">
       <div class="side">
         <div class="big" id="b-fp32v" style="color:var(--pine)">&mdash;</div>
-        <div class="biglab">FP32 &mdash; macro-F1</div>
+        <div class="biglab">FP32 macro-F1</div>
         <div class="track"><div class="bar" id="b1"></div></div>
       </div>
       <div class="side">
         <div class="big" id="b-int8v" style="color:var(--verm)">&mdash;</div>
-        <div class="biglab">INT8 &mdash; chance, on 100 classes</div>
+        <div class="biglab">INT8 macro-F1, effectively zero</div>
         <div class="track"><div class="hatch"></div><div class="bar bad" id="b2"></div></div>
       </div>
     </div>
@@ -379,20 +348,20 @@ footer nav { font-family:var(--mono); font-size:14px; display:flex; flex-wrap:wr
     <div class="panel-body" id="mxbody"><div><div id="mx"></div></div></div>
   </section>
 
-  <!-- ===================== 04 ESCALATION ===================== -->
+  <!-- 04 Escalation -->
   <section class="finding">
     <div class="acthead"><span class="actnum">04</span><h2 class="acttitle">Escalation</h2></div>
-    <p class="actlede">The tier everyone assumes you need.</p>
+    <p class="actlede">Sending the least confident clauses to Claude.</p>
     <div class="big" id="e-delta">&mdash;</div>
     <div class="biglab" id="e-lab">&nbsp;</div>
     <p class="fine" id="s4fine">&nbsp;</p>
   </section>
 
-  <!-- ===================== 05 WHERE IT FAILS ===================== -->
+  <!-- 05 Where it fails -->
   <section class="finding">
     <div class="acthead"><span class="actnum">05</span><h2 class="acttitle">Where it fails</h2></div>
-    <p class="actlede">The flag catches text that looks different. It does not catch text
-      that looks like a contract and is not one.</p>
+    <p class="actlede">The flag catches text that looks unlike a contract clause. It does
+      not catch text that reads like contract prose but is not a clause.</p>
     <div class="duo">
       <div class="side">
         <div class="big" id="o-worst" style="color:var(--verm)">&mdash;</div>
@@ -408,10 +377,10 @@ footer nav { font-family:var(--mono); font-size:14px; display:flex; flex-wrap:wr
   </section>
 
   <footer>
-    <p class="dis">Research artefact &mdash; not legal advice.</p>
+    <p class="dis">Research project, not legal advice.</p>
     <p>DeBERTa-v3-base fine-tuned on LEDGAR (LexGLUE), ONNX FP32. macro-F1
-      <b id="f-mf">&mdash;</b> on a 3,000-row test sample, single seed, chronological split
-      &mdash; trained on 2016&ndash;2017 filings and tested on 2019. Scores are softmax
+      <b id="f-mf">&mdash;</b> on a 3,000-row test sample, single seed, chronological split:
+      trained on 2016-2017 filings and tested on 2019. Scores are softmax
       outputs, not calibrated probabilities; routing uses the top-two margin.</p>
     <nav>
       <a href="https://huggingface.co/sidharthjatt/reasonable-doubt-deberta-ledgar">Model card</a>
@@ -439,7 +408,7 @@ const esc = s => String(s).replace(/[&<>"']/g,
   m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const nf = n => n.toLocaleString('en-US');
 const usd = (v, dp) => '$' + v.toFixed(dp === undefined ? 2 : dp);
-// Sub-cent figures are the whole point at low volume: $0.00 hides the comparison.
+// Show sub-cent amounts with five decimals.
 const money = function (v) {
   if (v >= 1000) return '$' + v.toLocaleString('en-US', {maximumFractionDigits:0});
   if (v >= 0.01) return '$' + v.toFixed(2);
@@ -447,18 +416,12 @@ const money = function (v) {
   return '$0';
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* The fallback meaning of the flag, kept as ONE unbroken literal on purpose: it must be
-   present in the served HTML itself, not assembled at runtime, so the page can never show
-   a `needs review` badge whose meaning is missing. It matches the needs_review_meaning
-   text returned by src/service.py. */
+/* Fallback flag text; the same text as needs_review_meaning in src/service.py. */
 const FLAG_MEANING = 'low confidence, human review recommended';
 let FACTS = null, LAST = null, busy = false, wokeUp = false;
 
-/* ------------------------------------------------------------------ the chart
-   The REAL 100-class distribution off the response, ranked and drawn on a log axis,
-   never a decay curve fitted to the top 3: the long tail's actual shape is the evidence
-   for what "doubt" and "certainty" look like, and a synthetic tail would be decoration
-   standing where the measurement should be. */
+/* ------------------------------------------------------------------ chart
+   The full 100-class distribution from the response, ranked, on a log axis. */
 const PW = 900, PH = 290, PL = 46, PR = 14, PT = 16, PB = 30, FLOOR = 1e-6;
 chart.setAttribute('viewBox', '0 0 ' + PW + ' ' + PH);
 const lg = v => Math.log10(Math.max(v, FLOOR));
@@ -481,7 +444,7 @@ function idlePlate() {
   chart.setAttribute('aria-label', 'Empty probability axis. No clause has been classified yet.');
   verdict.textContent = '—';
   state.className = 'state idle'; state.textContent = 'idle';
-  readout.textContent = 'No clause loaded. The instrument is on and waiting.';
+  readout.textContent = 'No clause classified yet.';
   pnote.hidden = true; after.innerHTML = ''; clearBtn.hidden = true; LAST = null;
 }
 
@@ -512,22 +475,19 @@ function drawPlate(d) {
   state.className = 'state ' + (doubt ? 'flag' : 'ok');
   state.textContent = doubt ? 'needs review' : 'cleared';
   readout.textContent = doubt
-    ? 'Probability is spread across the label space. That shape is what doubt looks like.'
-    : 'One class, orders of magnitude clear of the rest. That shape is what certainty looks like.';
-  // WHAT THE FLAG MEANS OPERATIONALLY. Server-supplied where available; the literal is the
-  // fallback and ships with the page, so the meaning is never missing from the HTML.
+    ? 'Probability is spread across several classes, so the answer is flagged.'
+    : 'One class is far more likely than any other.';
+  // Use the server's flag text when present, otherwise the fallback.
   pnote.hidden = !doubt;
   if (doubt) {
     pnote.textContent = (d.needs_review_meaning || FLAG_MEANING)
-      + '. The answer above still stands and is still returned; a person should look at it '
-      + 'before anything acts on it. On rows like this the model is right about a third of '
-      + 'the time, against seven in eight overall.';
+      + '. The label above is still returned, but a person should check it before it is '
+      + 'used. On flagged test clauses the model is right about 35% of the time, against '
+      + '87% overall.';
   }
 }
 
-/* The ONE piece of motion here: the curve morphs to the new shape when you classify,
-   because that is the thing that changed. Same 100 points, so it interpolates in log
-   space directly. */
+/* Animate the curve from the previous result to the new one, in log space. */
 function morphCurve(from, to) {
   if (reduced || !from || from.length !== to.length) return;
   const cu = $('pl-curve'), ar = $('pl-area');
@@ -546,7 +506,7 @@ function morphCurve(from, to) {
   requestAnimationFrame(step);
 }
 
-/* ------------------------------------------------------------------ rows below the plate */
+/* ------------------------------------------------------------------ rows below the result panel */
 function ranksAndRegister(d, roundTripMs) {
   const top = d.top_3 || [];
   const rows = top.map(function (x, i) {
@@ -571,9 +531,9 @@ function ranksAndRegister(d, roundTripMs) {
   if (inf !== undefined && inf !== null) reg.push(['inference',
     (inf < 1 ? inf.toFixed(2) : Math.round(inf)) + ' ms',
     extra > 250 ? wall + (wokeUp ? ' including container wake-up' : ' round trip')
-                : 'the model’s own work, server-side']);
+                : 'model inference time on the server']);
   if (cc) reg.push(['this request', usd(cc.served_usd, 8),
-    (cc.ratio ? nf(Math.round(cc.ratio)) : '—') + '× under '
+    (cc.ratio ? nf(Math.round(cc.ratio)) : '—') + '× cheaper than '
     + esc(cc.api_model || 'the API')]);
 
   return '<div class="ranked">' + rows
@@ -665,9 +625,7 @@ async function loadFacts() {
   const api = f.api_comparator, hd = f.headline, sv = f.served_reference;
   $('f-mf').textContent = f.tier0.macro_f1.toFixed(4);
 
-  /* THE PROBLEM. Both costs are for the SAME 3,000 rows the two macro-F1 figures were
-     measured on, so one kicker covers all four numbers. The API side is not a projection:
-     it is the batch's actual recorded spend out of the ledger. */
+  /* Headline: both costs and both scores are for the same rows; the API cost is recorded spend. */
   const n = hd.n_rows;
   $('k-kick').textContent = 'the same ' + nf(n) + ' contract clauses';
   $('k-who-a').textContent = api.model + ', zero-shot';
@@ -676,21 +634,21 @@ async function loadFacts() {
   $('k-cost-b').textContent = money(sv.usd_per_clause * n);
   $('k-f1-b').textContent = hd.tier0_macro_f1.toFixed(2) + ' macro-F1';
   const ratio = api.usd_per_clause / sv.usd_per_clause;
-  $('k-gain').textContent = nf(Math.round(ratio)) + '× cheaper per clause, and '
-    + (hd.tier0_macro_f1 - hd.api_macro_f1).toFixed(2) + ' macro-F1 better.';
+  $('k-gain').textContent = 'The encoder is ' + nf(Math.round(ratio)) + '× cheaper per clause '
+    + 'and ' + (hd.tier0_macro_f1 - hd.api_macro_f1).toFixed(2) + ' higher in macro-F1.';
 
   // 02
   $('mult').textContent = nf(Math.round(ratio)) + '×';
-  $('s2lede').textContent = 'What the served encoder costs against ' + api.model
-    + ', at any volume you pick.';
+  $('s2lede').textContent = 'What the served encoder costs compared with ' + api.model
+    + ', at a monthly volume you choose.';
   $('c-apik').textContent = api.model;
-  $('s2fine').innerHTML = 'The served figure amortises the device over its projected '
+  $('s2fine').innerHTML = 'The served figure spreads the device cost over its projected '
     + 'lifetime requests and adds measured marginal energy at an <b>assumed</b> electricity '
-    + 'tariff; it is an estimate and is labelled as one. The ' + esc(api.model) + ' figure '
-    + 'is the <b>measured mean</b> over the ' + nf(api.n_requests) + '-clause batch this '
-    + 'project actually ran &mdash; ' + usd(api.cost_usd_total) + ' of real spend &mdash; '
-    + 'not an estimate for any particular clause: a per-clause figure needs that '
-    + 'model&rsquo;s own token count, which is an API call this service does not make.';
+    + 'price, so it is an estimate. The ' + esc(api.model) + ' figure is the <b>measured '
+    + 'mean</b> over the ' + nf(api.n_requests) + '-clause batch this project ran ('
+    + usd(api.cost_usd_total) + ' in total). It is not an estimate for any particular '
+    + 'clause, because that would need the model&rsquo;s own token count, an API call this '
+    + 'service does not make.';
   volume();
 
   // 03
@@ -700,9 +658,9 @@ async function loadFacts() {
   $('b-int8v').textContent = x.int8 < 0.01 ? x.int8.toFixed(6) : x.int8.toFixed(4);
   $('s3fine').innerHTML = esc(x.isa) + ', '
     + (x.vnni === false ? 'no AVX-512 VNNI' : 'AVX-512 not applicable')
-    + '. ' + esc(f.int8_collapse.caption) + ' This is why the service runs FP32, and why it '
-    + 're-runs a 200-row check on <b>every instance</b> rather than once per revision: on a '
-    + 'managed platform the CPU is a variable, not a constant.';
+    + '. ' + esc(f.int8_collapse.caption) + ' This is why the service runs FP32 and runs a '
+    + '200-row check at startup on <b>every instance</b>: on a managed platform the CPU can '
+    + 'differ from one instance to the next.';
   $('mx').innerHTML = '<table class="mx"><thead><tr><th>host</th><th>ISA</th><th>metric</th>'
     + '<th>FP32</th><th>INT8</th></tr></thead><tbody>'
     + f.platforms.rows.map(function (r) {
@@ -724,13 +682,14 @@ async function loadFacts() {
   const e = f.escalation;
   $('e-delta').textContent = (e.delta >= 0 ? '+' : '') + e.delta.toFixed(6);
   $('e-lab').innerHTML = 'macro-F1 change &nbsp;·&nbsp; 95% CI [' + e.ci_low.toFixed(4)
-    + ', ' + e.ci_high.toFixed(4) + '] &nbsp;·&nbsp; turned off';
-  $('s4fine').innerHTML = 'Routing the ' + e.n_escalated + ' lowest-confidence rows of '
-    + nf(e.n_rows) + ' to ' + esc(api.model) + ' moved accuracy by an amount whose interval '
-    + 'covers zero, so escalation is off. The router still runs: on the rows it flags the '
-    + 'encoder is right ' + (e.tier0_accuracy_on_escalated * 100).toFixed(0) + '% of the time '
-    + 'and ' + esc(api.model) + ' ' + (e.api_accuracy_on_escalated * 100).toFixed(0) + '%. '
-    + '<b>n = 1 seed, and in-sample for the escalation rate.</b>';
+    + ', ' + e.ci_high.toFixed(4) + '] &nbsp;·&nbsp; escalation is off';
+  $('s4fine').innerHTML = 'Sending the ' + e.n_escalated + ' least confident rows of '
+    + nf(e.n_rows) + ' to ' + esc(api.model) + ' changed macro-F1 by an amount whose '
+    + 'confidence interval includes zero, so escalation is off. The router still flags those '
+    + 'rows: on them the encoder is right ' + (e.tier0_accuracy_on_escalated * 100).toFixed(0)
+    + '% of the time and ' + esc(api.model) + ' '
+    + (e.api_accuracy_on_escalated * 100).toFixed(0) + '%. '
+    + 'This is one seed, and the escalation rate was chosen on the test set.';
 
   // 05
   const o = f.ood, w = o.worst_case, ref = o.in_domain_reference;
@@ -740,22 +699,19 @@ async function loadFacts() {
   $('o-ctrl').textContent = ref.margin.toFixed(4);
   $('o-ctrllab').innerHTML = 'a genuine governing-law clause → <em>' + esc(ref.label)
     + '</em>, ' + (ref.top1 * 100).toFixed(1) + '%, ' + (ref.flagged ? 'flagged' : 'cleared');
-  $('s5fine').innerHTML = '<b>The model is more certain about the text that is not a contract '
-    + 'clause.</b> Of ' + o.n_probes + ' hand-written non-contract paragraphs, ' + o.n_unflagged
-    + ' were answered confidently with no flag, spread across ' + o.n_distinct_labels_when_unflagged
-    + ' different labels rather than collecting in one catch-all. The split is by register: '
-    + 'policies, governance and duties read like contract prose, while recipes and sport do not.';
-  $('s5fine2').innerHTML = 'The margin measures how cleanly a text maps onto <b>one of the '
-    + '100 classes</b>. It does not measure whether the text belongs to the label space at '
-    + 'all, and it was never calibrated to: the threshold comes from a held-out split '
-    + 'containing only contract clauses, so nothing in its calibration has ever seen an '
-    + 'out-of-domain input. ' + esc(o.caveat) + ' The privacy-policy example above reproduces '
-    + 'it; this is not fixed, because fixing it is out-of-distribution detection and that is '
-    + 'a different experiment.';
+  $('s5fine').innerHTML = 'The model is more confident on the policy paragraph, which is not '
+    + 'a contract clause, than on the governing-law clause. Of ' + o.n_probes + ' hand-written '
+    + 'non-contract paragraphs, ' + o.n_unflagged + ' were answered with no flag, spread across '
+    + o.n_distinct_labels_when_unflagged + ' different labels. Texts about policies, governance '
+    + 'and duties read like contract prose; recipes and sport do not.';
+  $('s5fine2').innerHTML = 'The margin measures how clearly a text fits <b>one of the 100 '
+    + 'classes</b>, not whether it is a contract clause at all. The threshold was calibrated '
+    + 'on contract clauses only. The privacy-policy example above shows this. Fixing it would '
+    + 'need out-of-distribution detection, which this project did not build. '
+    + esc(o.caveat);
 }
 
-/* LOG scale: the range spans four orders of magnitude and a linear slider would spend
-   most of its travel above a million. */
+/* Log-scale slider, 1,000 to 10,000,000 clauses per month. */
 function sliderToVolume(pos) {
   const lo = Math.log10(1000), hi = Math.log10(10000000);
   return Math.round(Math.pow(10, lo + (pos / 1000) * (hi - lo)) / 100) * 100;
@@ -764,7 +720,7 @@ function volume() {
   if (!FACTS) return;
   const v = sliderToVolume(+$('vol').value);
   const api = FACTS.api_comparator.usd_per_clause;
-  // This request's own cost once there has been one; the derived reference before that.
+  // Use this request's cost if there is one, otherwise the reference figure.
   const here = (LAST && LAST.cost_comparison) ? LAST.cost_comparison.served_usd
                                               : FACTS.served_reference.usd_per_clause;
   $('c-vol').textContent = nf(v);
@@ -774,8 +730,7 @@ function volume() {
 }
 $('vol').addEventListener('input', volume);
 
-/* The other piece of motion: the two §3 bars draw once, on first entry, and the observer
-   disconnects. Nothing else on this page moves on scroll. */
+/* Draw the two precision bars once, when they scroll into view. */
 let BARS = null, barsArmed = false;
 function armBars() {
   if (barsArmed || !BARS) return; barsArmed = true;
@@ -838,14 +793,14 @@ async function waitForWarm(seconds) {
     const cy = h.canary || {}, el = Math.round((Date.now() - t0) / 1000);
     const fill = $('wfill'), wp = $('wprog');
     if (fill) fill.style.width = Math.min(97, 100 * el / seconds) + '%';
-    if (wp && cy.progress) wp.textContent = ' — ' + cy.progress.rows_done + '/'
-      + cy.progress.rows_total + ' rows';
+    if (wp && cy.progress) wp.textContent = ' (' + cy.progress.rows_done + '/'
+      + cy.progress.rows_total + ' rows done)';
     if (cy.status === 'passed' || cy.status === 'skipped') {
       renderProvenance(h.served_by, 'probe'); return true;
     }
     if (cy.status === 'failed') {
-      problem('<div class="err"><b>This host is not qualified.</b> The startup check failed, '
-        + 'so the service refuses to return predictions. ' + esc(cy.error || '') + '</div>');
+      problem('<div class="err"><b>This instance failed its startup check</b>, so it will '
+        + 'not return predictions. ' + esc(cy.error || '') + '</div>');
       return false;
     }
   }
@@ -868,7 +823,7 @@ async function classify() {
     for (let a = 0; a < 5 && r.status === 503; a++) {
       const d = (await r.json()).detail || {};
       if (d.retryable === false) {
-        problem('<div class="err"><b>This host is not qualified.</b> '
+        problem('<div class="err"><b>This instance failed its startup check.</b> '
           + esc(d.message || '') + '</div>');
         return;
       }
@@ -885,7 +840,7 @@ async function classify() {
     }
     if (!r.ok) {
       let detail = ''; try { detail = JSON.stringify(await r.json()); } catch (e) {}
-      throw new Error('HTTP ' + r.status + (detail ? ' — ' + detail : ''));
+      throw new Error('HTTP ' + r.status + (detail ? ': ' + detail : ''));
     }
     const body = await r.json();
     if (body.served_by) renderProvenance(body.served_by, 'answer');
