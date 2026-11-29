@@ -75,7 +75,7 @@ python3 -m venv .venv && source .venv/bin/activate && pip install -e ".[dev]" &&
 Download the published model:
 
 ```bash
-python -c "from huggingface_hub import snapshot_download as d; d('sidharthjatt/reasonable-doubt-deberta-ledgar', local_dir='models/onnx_ce10ep_1_fp32')"
+python -c "from huggingface_hub import snapshot_download as d; d('sidharthjatt/deberta-v3-base-ledgar', local_dir='models/onnx_ce10ep_1_fp32')"
 ```
 
 Score it on the test set:
@@ -124,7 +124,7 @@ docs/figures/          report figures
 ## Licence
 
 The code is MIT licensed ([LICENSE](LICENSE)). The model weights on the
-[Hugging Face Hub](https://huggingface.co/sidharthjatt/reasonable-doubt-deberta-ledgar)
+[Hugging Face Hub](https://huggingface.co/sidharthjatt/deberta-v3-base-ledgar)
 (`model.onnx` sha256 `e70fb095…0200`) are CC-BY-4.0, because they are derived from LEDGAR
 (CC-BY-4.0) and `microsoft/deberta-v3-base` (MIT). This is a research project and not
 legal advice.
