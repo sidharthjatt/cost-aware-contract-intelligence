@@ -39,6 +39,7 @@
 !/results/bench_*.json
 !/results/ood_probe.json
 !/results/tier0_extra_metrics.json
+!/results/README.md
 
 # Secrets
 .env
