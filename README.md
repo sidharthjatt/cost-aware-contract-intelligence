@@ -96,6 +96,9 @@ Or run it in Docker, with the model mounted rather than copied into the image:
 docker build -t cost-aware-contract-intelligence:local . && docker run --rm -p 8000:8000 -v "$PWD/models:/models:ro" cost-aware-contract-intelligence:local
 ```
 
+The Cloud Run image is built from `Dockerfile.cloudrun`, which downloads the model from the
+Hub at a pinned commit and bakes it into the image.
+
 The service takes `POST /classify` with `{"text": "..."}`, and also serves `/health` and a
 demo page at `/`. On startup it checks itself on 200 fixed clauses and returns 503 until
 that check passes, which takes about 2.5 minutes in Docker on a Mac. A copy runs on Cloud

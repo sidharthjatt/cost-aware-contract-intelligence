@@ -1,0 +1,56 @@
+# The Cloud Run image: same service as ./Dockerfile, but with the model baked in.
+#
+# The model is downloaded from the Hugging Face Hub at a pinned commit, and the build
+# fails if model.onnx does not have the expected sha256. LEDGAR is also downloaded at
+# build time (revision pinned in src/data.py) so the startup canary has it.
+#
+#   docker buildx build --platform linux/amd64 -f Dockerfile.cloudrun -t IMAGE --push .
+
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    TIER0_MODEL_DIR=/app/models/onnx_ce10ep_1_fp32 \
+    TIER0_PRECISION=fp32 \
+    HF_HOME=/tmp/hf \
+    HF_HUB_DISABLE_TELEMETRY=1
+
+ARG MODEL_REPO=sidharthjatt/deberta-v3-base-ledgar
+ARG MODEL_REVISION=c3aeab024b6b96507986b6bbc23e54516b6c2163
+ARG MODEL_ONNX_SHA256=e70fb095ee8ddd82c9449d6da0006b4fa1c7a92bb8547d5538f869c445010200
+
+WORKDIR /app
+
+# Same versions as ./Dockerfile.
+RUN pip install --no-cache-dir \
+      "onnxruntime==1.29.0" \
+      "transformers==4.57.6" \
+      "sentencepiece>=0.2" \
+      "protobuf>=4.25" \
+      "numpy>=1.26" \
+      "pyyaml>=6.0" \
+      "pydantic>=2.7" \
+      "fastapi>=0.111" \
+      "uvicorn>=0.30" \
+      "datasets>=2.19"
+
+COPY src/ /app/src/
+COPY configs/ /app/configs/
+COPY docs/figures/ /app/docs/figures/
+
+# Download the model at the pinned commit and check model.onnx.
+RUN python -c "from huggingface_hub import snapshot_download; \
+snapshot_download('${MODEL_REPO}', revision='${MODEL_REVISION}', local_dir='${TIER0_MODEL_DIR}')" \
+ && rm -rf "${TIER0_MODEL_DIR}/.cache" \
+ && echo "${MODEL_ONNX_SHA256}  ${TIER0_MODEL_DIR}/model.onnx" | sha256sum -c -
+
+# Download LEDGAR for the startup canary.
+RUN python -c "from src.data import load_ledgar; load_ledgar()"
+
+RUN useradd --create-home --uid 10001 serve \
+ && chown -R serve:serve /app /tmp/hf
+USER serve
+
+EXPOSE 8080
+CMD ["sh", "-c", "exec uvicorn src.service:create_app --factory --host 0.0.0.0 --port ${PORT:-8080}"]
