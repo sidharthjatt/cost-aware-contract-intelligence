@@ -26,7 +26,7 @@ providers:
 
   anthropic:
     enabled: true
-    notes: "Final locked runs only. Budget-gated. Batch + 1h prompt caching."
+    notes: "Used for the final runs only, within the budget, with the Batch API and 1-hour prompt caching."
     models:
       claude-haiku-4-5-20251001:
         alias: haiku-4.5
@@ -52,36 +52,6 @@ providers:
         supports_batch: true
         supports_cache: true
         tokenizer_generation: new
-
-  # Free-tier providers for development only. They cost nothing; the limit is the
-  # rate limit, so track requests and tokens rather than dollars.
-  gemini:
-    enabled: true
-    notes: "PLACEHOLDER — free tier, development iteration only. Fill in model ids
-            and current free-tier limits before use."
-    free_tier: true
-    models:
-      PLACEHOLDER-gemini-model:
-        alias: null
-        input: 0.0
-        output: 0.0
-        supports_batch: false
-        supports_cache: false
-        limits: {requests_per_minute: null, requests_per_day: null, tokens_per_minute: null}
-
-  groq:
-    enabled: true
-    notes: "PLACEHOLDER — free tier, development iteration only. Fill in model ids
-            and current free-tier limits before use."
-    free_tier: true
-    models:
-      PLACEHOLDER-groq-model:
-        alias: null
-        input: 0.0
-        output: 0.0
-        supports_batch: false
-        supports_cache: false
-        limits: {requests_per_minute: null, requests_per_day: null, tokens_per_minute: null}
 
 # Amortized cost of local inference (Tier 0 / Tier 1), so local and API tiers can be
 # compared in the same unit.
@@ -176,28 +146,22 @@ local_hardware:
       energy_joules_per_request: 0.6269        # J/request, sd 0.0311; marginal / requests_per_second
       energy_joules_per_request_sd: 0.0311
       energy_note: >
-        MEASURED, not assumed. 0.6269 J/request is the MARGINAL figure
-        (17.7546 W / 28.3615 req/s), which is the right baseline for E6 because
-        idle draw is incurred regardless of whether Tier 0 serves anything.
-        At $0.0847/kWh that is $1.475e-5 per 1000
-        clauses, which is 1/30,395 of Sonnet 5's $0.4483 per 1000. Including it moves
-        E6's greenfield crossover from V* = 1,413,925 to 1,413,971 — UP by 46 clauses,
-        because a positive per-clause cost makes local break even LATER, not earlier.
-        The conclusion is unchanged; what changed is that 1,413,925 was an optimistic
-        LOWER bound and 1,413,971 is not.
-        SoC PACKAGE ONLY. Wall power is unmeasured and cannot be obtained from
-        powermetrics. A 3x wall correction gives V* = 1,414,064, i.e. +0.0099% against
-        the no-energy figure; even 10x gives +0.033%. The SoC-only limitation therefore
-        cannot change E6's answer, which is why the measurement is usable despite it.
-        RE-VERIFIED 2026-09-09 on the three TRAINED INT8 artefacts, 9 runs (3aa
-        discharged). The untrained probe reported 0.591 J/req against the trained mean
-        of 0.6269 +/- 0.0311 — a 0.036 J/req difference, 1.2 sd. Throughput
-        weight-independence is now a MEASUREMENT rather than an argument: within-artefact
-        variance exceeds between-artefact variance on every field, and F(artefact) = 1.04
-        against F_crit(2,4) = 6.94. The probe-based E6 numbers are therefore
-        RETROSPECTIVELY VALIDATED rather than merely assumed — with the correction that
-        the probe over-estimated throughput by 6.6% (1.58 sd), so every probe-derived
-        figure was optimistic by that margin.
+        Measured. 0.6269 J/request is the marginal figure (17.7546 W / 28.3615 req/s).
+        Marginal power is used because idle draw is paid whether or not Tier 0 serves
+        anything. At $0.0847/kWh this is $1.475e-5 per 1000 clauses, 1/30,395 of Sonnet
+        5's $0.4483 per 1000. Including it moves E6's greenfield crossover from V* =
+        1,413,925 to 1,413,971, up by 46 clauses, because a positive per-clause cost
+        makes local break even later. The conclusion is unchanged; 1,413,925 was an
+        optimistic lower bound. This is SoC package power only. Wall power was not
+        measured and powermetrics cannot give it. A 3x wall correction gives V* =
+        1,414,064 (+0.0099% against the no-energy figure) and even 10x gives +0.033%, so
+        this limitation cannot change E6's answer. Re-checked 2026-09-09 on the three
+        trained INT8 models, 9 runs. The untrained probe gave 0.591 J/req against the
+        trained mean of 0.6269 +/- 0.0311, a difference of 0.036 J/req or 1.2 sd.
+        Within-model variance exceeds between-model variance on every field, and
+        F(model) = 1.04 against F_crit(2,4) = 6.94. The probe-based E6 numbers therefore
+        hold, with one correction: the probe over-estimated throughput by 6.6% (1.58
+        sd), so every probe-derived figure was optimistic by that margin.
     # The served precision (FP32). Added next to the INT8 row, which is unchanged and
     # remains the basis of the published E6 numbers.
     tier0_encoder_onnx_fp32:
@@ -241,10 +205,10 @@ local_hardware:
         n_runs: 9
         per_artefact_throughput_rps: [24.2966, 25.1584, 24.3356]
         why: >
-          Not wrong, and not an outlier — a different session. The interleaved control
-          above shows the same artefact moves 19.95% between sessions, which is larger
-          than any artefact effect measured. Superseded as the SERVED row because the
-          served artefact and the energy measurement both come from the later session.
+          Not wrong and not an outlier: a different session. The interleaved control
+          shows the same model moving 19.95% between sessions, more than any model
+          effect measured. It was superseded as the served row because the served model
+          and the energy measurement both come from the later session.
       interleaved_control_2026_09_11:
         onnx_ce_1_fp32: [30.3178, 26.9431, 30.1701]
         onnx_ce10ep_1_fp32: [29.9017, 29.5456, 30.1395]
@@ -261,44 +225,39 @@ local_hardware:
       energy_joules_per_request: 0.505668
       energy_joules_per_request_sd: 0.008813
       idle_baseline_caveat: >
-        RUN 3'S IDLE BASELINE IS CONTAMINATED AND THE RUN IS STILL REPORTED. Its idle
-        reads 1.36195 W against 0.11465 and 0.07695 — background applications were open
-        and the machine could not be brought fully idle. Because marginal = load - idle,
-        a HIGH idle biases marginal DOWN, so run 3 pulls the reported energy figure DOWN
-        rather than up. It is included because §3aj's protocol excludes no run, and the
-        no-exclusion rule is worth more than the 0.73% it costs here.
-        SENSITIVITY, stated so the reader does not have to trust the rule blindly —
-        runs 1-2 only: marginal 15.9434 W (+1.97%), J/req 0.509367 (+0.73%),
-        sunk $1.198427e-05 per 1k (+0.73%), local $0.00086820 per 1k (-1.21%).
-        No conclusion in this file changes under either choice.
+        Run 3's idle baseline is contaminated, and the run is still reported. Its idle
+        reading is 1.36195 W against 0.11465 and 0.07695, because background
+        applications were open and the machine could not be fully idled. Since marginal
+        = load - idle, a high idle reading pulls marginal down, so run 3 lowers the
+        reported energy figure rather than raising it. It is kept because the protocol
+        excludes no run, which is worth more than the 0.73% it costs here. Sensitivity
+        with runs 1-2 only: marginal 15.9434 W (+1.97%), J/req 0.509367 (+0.73%), sunk
+        $1.198427e-05 per 1k (+0.73%), local $0.00086820 per 1k (-1.21%). No conclusion
+        in this file changes either way.
       energy_note: >
-        MEASURED 2026-09-11 under sudo on the SERVED artefact (§3bl), unblocking §3bh's
-        group A. 0.505668 J/request is the MARGINAL figure (15.6350 W / 30.9137 req/s),
-        marginal and not load for the same reason the INT8 row gives: idle draw is
-        incurred whether or not Tier 0 serves anything.
-        At the ASSUMED $0.0847/kWh that is $1.189724e-05 per 1000 clauses — 1/36,656 of
-        Sonnet 5's measured $0.43610 per 1000. Combined with the capital term
-        ($633.86 / 731,170,028 lifetime requests) the served local cost is
-        $0.00087881 per 1000 clauses.
-        THE TARIFF IS STILL ASSUMED, not measured (§3ac). Every USD figure in this note
-        inherits that and `src/eval/breakeven.py` still refuses it unless a caller asks
-        for it by name.
-        SoC PACKAGE ONLY — CPU+GPU+ANE, excluding RAM, SSD, PSU losses, networking and
-        fans. Wall power remains unmeasured and is not obtainable from powermetrics.
+        Measured 2026-09-11 with sudo powermetrics on the served model. 0.505668
+        J/request is the marginal figure (15.6350 W / 30.9137 req/s), marginal rather
+        than load for the same reason as the INT8 row. At the assumed $0.0847/kWh this
+        is $1.189724e-05 per 1000 clauses, 1/36,656 of Sonnet 5's measured $0.43610 per
+        1000. With the capital term ($633.86 / 731,170,028 lifetime requests) the served
+        local cost is $0.00087881 per 1000 clauses. The tariff is assumed, not measured,
+        and every USD figure here inherits that. resolve_tariff in src/evaluation.py
+        uses it only when the caller passes allow_assumed=True. This is SoC package
+        power only (CPU+GPU+ANE). It leaves out RAM, SSD, PSU losses, networking and
+        fans. Wall power was not measured and powermetrics cannot give it.
       fp32_vs_int8_note: >
-        DO NOT READ A PRECISION COMPARISON OFF THIS FILE. The FP32 row here (30.9137
-        req/s, 0.505668 J/req) and the INT8 row (28.3615 req/s, 0.6269 J/req) were
-        measured in DIFFERENT SESSIONS, and the interleaved control above measured the
-        same artefact moving 19.95% between sessions — larger than the gap between the
-        two rows. Arithmetically this file's numbers would say FP32 is both FASTER and
-        CHEAPER than INT8 ($0.00087881 vs $0.00095968 per 1k, -8.43%), REVERSING §3bh's
-        projected +15% to +20%. That reversal is NOT supported: it is a cross-session
-        comparison of the kind the control just invalidated.
-        The only comparison that would settle it is an INTERLEAVED INT8-vs-FP32 run in
-        one session. IT HAS NOT BEEN RUN. Until it is, the precision penalty on this
-        host is UNMEASURED — not 1.15x, not zero, and not negative.
-        §3bg's deployment decision does not depend on this: it rests on FP32 being the
-        only precision qualified on a Linux target (§3bf/§3bg), not on speed or cost.
+        Do not read a precision comparison from this file. The FP32 row (30.9137 req/s,
+        0.505668 J/req) and the INT8 row (28.3615 req/s, 0.6269 J/req) were measured in
+        different sessions, and the interleaved control above saw the same model move
+        19.95% between sessions, more than the gap between the two rows. Taken at face
+        value the numbers would make FP32 both faster and cheaper than INT8 ($0.00087881
+        vs $0.00095968 per 1k, -8.43%), reversing the projected +15% to +20%
+        (PREREGISTRATION 3bh). That reading is not supported, because it compares across
+        sessions. Only an interleaved INT8-vs-FP32 run in one session would settle it,
+        and that run has not been done. Until then the precision penalty on this host is
+        unmeasured: not 1.15x, not zero, and not negative. The deployment decision does
+        not depend on this. FP32 is served because it is the only precision qualified on
+        a Linux target (PREREGISTRATION 3bf/3bg), not because of speed or cost.
 
     tier1_qwen2_5_1_5b_instruct:
       # Not measured. It would need the trained adapter served locally (mlx_lm.server or
@@ -354,10 +313,10 @@ budget:
       estimated_usd: 2.80    # if prompt caching works
       max_usd: 7.00          # uncached worst case is $6.80; not amended
       gate: >
-        After stage 1 completes, read usage.cache_read_input_tokens and
+        After stage 1, read usage.cache_read_input_tokens and
         usage.cache_creation_input_tokens from the returned results and compute the
-        ACTUAL realised cost and cache hit rate. Do not start stage 2 until that
-        number is written into results/actual_costs_stage1.json.
+        actual cost and cache hit rate before starting stage 2. The actual costs are
+        recorded in results/spend_ledger.jsonl and results/cost_per_1k.json.
     stage_2:
       name: "Few-shot baseline"
       runs: [sonnet5_fewshot]
