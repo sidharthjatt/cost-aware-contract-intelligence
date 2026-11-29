@@ -449,8 +449,8 @@ const money = function (v) {
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* The fallback meaning of the flag, kept as ONE unbroken literal on purpose: it must be
    present in the served HTML itself, not assembled at runtime, so the page can never show
-   a `needs review` badge whose meaning is missing. tests/test_serve.py asserts this string
-   is in the response body. */
+   a `needs review` badge whose meaning is missing. It matches the needs_review_meaning
+   text returned by src/service.py. */
 const FLAG_MEANING = 'low confidence, human review recommended';
 let FACTS = null, LAST = null, busy = false, wokeUp = false;
 
