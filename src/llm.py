@@ -1,15 +1,5 @@
-"""Claude API plumbing for the offline LLM baseline: usage parsing, cost, response
-cache, token counting, the Batch API client, and the spend ledger.
-
-Rules this module follows:
-- Cost uses the three input fields separately (uncached input, cache write, cache
-  read) plus output. A missing field raises; it is never treated as zero.
-- All prices come from configs/costs.yaml.
-- Cache keys and token counts are per model, never per prompt alone.
-- Batch results come back in any order and are joined on `custom_id` only.
-- Any spending run prints an estimate, needs `--confirm`, and is refused if recorded
-  spend plus the estimate would pass `budget.hard_stop_usd`.
-"""
+"""Claude Batch API plumbing for the LLM baseline: usage parsing, cost from configs/costs.yaml,
+response cache, token counting, batch submit/poll/join on custom_id, and the spend ledger."""
 
 from __future__ import annotations
 
@@ -75,11 +65,8 @@ class UsageNotCostable(ValueError):
 
 @dataclass(frozen=True)
 class Usage:
-    """Four separate token counts from one response (or a sum of responses).
-
-    The cache fields are `None` when a provider does not report them; `None` is not
-    zero, and `as_cost_kwargs` refuses to price it.
-    """
+    """Four separate token counts. Unreported cache fields are `None`, not zero, and
+    `as_cost_kwargs` refuses to price them."""
 
     input_tokens: int
     output_tokens: int
@@ -189,24 +176,6 @@ def parse_usage(
     )
 
 
-class CachingNotEngaged(RuntimeError):
-    """A run expected prompt caching and no request cached anything."""
-
-
-def assert_caching_engaged(usages, *, model: str, prefix_tokens: int) -> None:
-    """Raise if no request in a run wrote or read the prompt cache. The API returns no
-    error for a prefix that is too short to cache, so this is the only way to notice."""
-    usages = list(usages)
-    if not usages:
-        raise CachingNotEngaged(f"{model}: no usage blocks to check")
-    wrote = sum((u.cache_creation_input_tokens or 0) for u in usages)
-    read = sum((u.cache_read_input_tokens or 0) for u in usages)
-    if wrote == 0 and read == 0:
-        raise CachingNotEngaged(
-            f"{model}: caching never engaged across {len(usages)} requests "
-            f"(prefix {prefix_tokens:,} tokens). Either the prefix is below this "
-            "model's minimum cacheable length, or cache_control was not set."
-        )
 
 
 # ---------------------------------------------------------------------------------
@@ -293,10 +262,6 @@ def effective_rates(
 
 class CostBreakdown(dict):
     """Per-component costs in USD plus `total`."""
-
-    @property
-    def total(self) -> float:
-        return self["total"]
 
 
 def cost_breakdown(
@@ -472,33 +437,6 @@ class CacheEntry:
         return {"response": self.response, "usage": self.usage, "request_params": self.request_params}
 
 
-@dataclass
-class CacheStats:
-    hits: int = 0
-    misses: int = 0
-    writes: int = 0
-    duplicate_writes: int = 0
-    entries: int = 0
-
-    @property
-    def lookups(self) -> int:
-        return self.hits + self.misses
-
-    @property
-    def hit_rate(self) -> float:
-        return self.hits / self.lookups if self.lookups else 0.0
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "entries": self.entries,
-            "hits": self.hits,
-            "misses": self.misses,
-            "lookups": self.lookups,
-            "hit_rate": self.hit_rate,
-            "writes": self.writes,
-            "duplicate_writes": self.duplicate_writes,
-        }
-
 
 class ResponseCache:
     """One JSON file per key under cache/responses/, sharded by digest prefix."""
@@ -506,7 +444,6 @@ class ResponseCache:
     def __init__(self, root: str | Path = DEFAULT_CACHE_DIR) -> None:
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
-        self._stats = CacheStats()
 
     def path_for(self, key: CacheKey) -> Path:
         digest = key.digest
@@ -515,7 +452,6 @@ class ResponseCache:
     def get_or_none(self, key: CacheKey) -> CacheEntry | None:
         path = self.path_for(key)
         if not path.exists():
-            self._stats.misses += 1
             return None
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
@@ -524,7 +460,6 @@ class ResponseCache:
                 f"{path}: cache format_version {data.get('format_version')} != "
                 f"{CACHE_FORMAT_VERSION}. Migrate or clear the cache explicitly."
             )
-        self._stats.hits += 1
         return CacheEntry.from_json(data)
 
     def put(
@@ -550,7 +485,6 @@ class ResponseCache:
             with open(path, encoding="utf-8") as fh:
                 existing = CacheEntry.from_json(json.load(fh))
             if existing.content_payload() == entry.content_payload():
-                self._stats.duplicate_writes += 1
                 return existing
             raise CacheCollisionError(
                 f"key {key.digest[:16]} already cached with different content at {path}. "
@@ -567,13 +501,7 @@ class ResponseCache:
             Path(tmp).unlink(missing_ok=True)
             raise
 
-        self._stats.writes += 1
         return entry
-
-    def cache_stats(self) -> CacheStats:
-        responses = self.root / "responses"
-        self._stats.entries = sum(1 for _ in responses.rglob("*.json")) if responses.exists() else 0
-        return self._stats
 
 
 # ---------------------------------------------------------------------------------
@@ -601,8 +529,6 @@ class TokenCounter:
         self.cache_root = Path(self.cache_root)
         self._dir = self.cache_root / "token_counts"
         self._dir.mkdir(parents=True, exist_ok=True)
-        self.hits = 0
-        self.misses = 0
 
     def _path(self, model: str, digest: str) -> Path:
         safe_model = model.replace("/", "_")
@@ -623,10 +549,8 @@ class TokenCounter:
                 raise TokenCountUnavailable(
                     f"{path}: cached count is for model {cached.get('model')!r}, not {model!r}."
                 )
-            self.hits += 1
             return int(cached["input_tokens"])
 
-        self.misses += 1
         try:
             count = self.client.count_tokens(model=model, system=system, messages=messages)
         except Exception as exc:
@@ -660,15 +584,6 @@ class TokenCounter:
             Path(tmp).unlink(missing_ok=True)
             raise
 
-    def stats(self) -> dict[str, int | float]:
-        lookups = self.hits + self.misses
-        return {
-            "hits": self.hits,
-            "misses": self.misses,
-            "lookups": lookups,
-            "hit_rate": self.hits / lookups if lookups else 0.0,
-        }
-
 
 # ---------------------------------------------------------------------------------
 # Batch API: build requests, submit, poll, join on custom_id
@@ -676,7 +591,6 @@ class TokenCounter:
 
 MAX_BATCH_REQUESTS = 10_000
 CACHE_TTL = "1h"  # batch cache hits are best-effort, so use the longer TTL
-WARMUP_DEFAULT_N = 10
 _CUSTOM_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
@@ -944,28 +858,6 @@ class BatchClient:
         state.save(self.state_dir)
         return state
 
-    def warmup_batch(
-        self,
-        run_id: str,
-        requests: Sequence[BatchRequest],
-        *,
-        model: str,
-        manifest_name: str,
-        n: int = WARMUP_DEFAULT_N,
-        cache_ttl: str = CACHE_TTL,
-    ) -> BatchState:
-        """Submit a few requests first so the cache prefix is written once."""
-        if n <= 0:
-            raise ValueError(f"warm-up size must be positive, got {n}")
-        return self.submit(
-            run_id,
-            list(requests)[:n],
-            model=model,
-            manifest_name=manifest_name,
-            cache_ttl=cache_ttl,
-            is_warmup=True,
-        )
-
     def poll(
         self,
         state: BatchState,
@@ -1017,9 +909,6 @@ class BatchClient:
 
             self.sleep(delay * (1 + random.uniform(-jitter, jitter)))
             delay = min(delay * 2, max_delay)
-
-    def retrieve(self, state: BatchState) -> JoinedResults:
-        return join_on_custom_id(state.custom_ids, self.client.batch_results(state.batch_id))
 
 
 # ---------------------------------------------------------------------------------
@@ -1078,9 +967,6 @@ class CostEstimate:
             lines += ["", "  assumptions:"] + [f"    - {a}" for a in self.assumptions]
         return "\n".join(lines)
 
-    def as_dict(self) -> dict[str, Any]:
-        return asdict(self)
-
 
 @dataclass
 class LedgerEntry:
@@ -1121,12 +1007,8 @@ def estimate_run_cost(
     assume_cache_hits: bool = True,
     rate_card: dict[str, Any] | None = None,
 ) -> CostEstimate:
-    """Estimate a run's cost before submitting it.
-
-    With cache hits, the prefix is written once and read by every later request. Without
-    them (the pessimistic bound) every request writes the prefix, billed at the cache
-    write multiplier rather than at plain input.
-    """
+    """Estimate a run's cost before submitting it. The pessimistic bound (no cache hits)
+    bills every request's prefix at the cache-write rate."""
     per_request = list(per_request_input_tokens)
     if len(per_request) != n_requests:
         raise ValueError(f"got {len(per_request)} per-request token counts for {n_requests} requests")
@@ -1213,16 +1095,6 @@ class RunEstimate:
             f"  pessimistic (no cache hits) : ${self.gating_usd:,.4f}  <-- gates spend\n"
             "  The actual cost lands between these."
         )
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "run_id": self.run_id,
-            "optimistic_usd": self.optimistic_usd,
-            "pessimistic_usd": self.gating_usd,
-            "gating_usd": self.gating_usd,
-            "optimistic": self.optimistic.as_dict(),
-            "pessimistic": self.pessimistic.as_dict(),
-        }
 
 
 def estimate_run_cost_bracket(run_id: str, **kwargs: Any) -> RunEstimate:
@@ -1366,24 +1238,6 @@ class SpendLedger:
                 notes=notes,
             )
         )
-
-    def estimate_vs_actual(self) -> list[dict[str, Any]]:
-        out = []
-        for e in self.entries():
-            if e.kind != "actual" or e.estimated_usd is None:
-                continue
-            err = e.cost_usd - e.estimated_usd
-            out.append(
-                {
-                    "run_id": e.run_id,
-                    "model": e.model,
-                    "estimated_usd": e.estimated_usd,
-                    "actual_usd": e.cost_usd,
-                    "error_usd": err,
-                    "relative_error": err / e.estimated_usd if e.estimated_usd else None,
-                }
-            )
-        return out
 
 
 def require_confirmation(
