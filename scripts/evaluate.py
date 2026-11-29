@@ -364,6 +364,7 @@ def cmd_extra_metrics(a) -> int:
                   f"{a.date} from the same scoring run as the published macro-F1. Single seed."),
          "artefact": prov["artefact"], "precision": prov["precision"], "isa": prov["isa"],
          "manifest": prov["manifest"], "manifest_sha256": prov["manifest_sha256"],
+         "transformers_version": __import__("transformers").__version__,
          "averaging": "over the classes present in test_3000 gold (100), as macro-F1",
          "ece_definition": "15 equal-width bins on the top-1 softmax probability",
          "pr_auc_definition": "average precision per class, one-vs-rest on the softmax, then the mean",

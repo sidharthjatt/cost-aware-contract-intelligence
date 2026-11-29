@@ -1,0 +1,185 @@
+{
+  "what": "Additional metrics for the published FP32 model on test_3000, computed 2026-11-29 from the same scoring run as the published macro-F1. Single seed.",
+  "artefact": "models/onnx_ce10ep_1_fp32",
+  "precision": "fp32",
+  "isa": "arm64_local",
+  "manifest": "test_3000",
+  "manifest_sha256": "e719c1109069f8b6cc98f2a8612dc07522d83102bc78447e60d7e279aa58c35c",
+  "transformers_version": "5.0.0",
+  "averaging": "over the classes present in test_3000 gold (100), as macro-F1",
+  "ece_definition": "15 equal-width bins on the top-1 softmax probability",
+  "pr_auc_definition": "average precision per class, one-vs-rest on the softmax, then the mean",
+  "n": 3000,
+  "classes_averaged": 100,
+  "macro_precision": 0.82510317377061,
+  "macro_recall": 0.8060068750589192,
+  "macro_f1": 0.8090515439998671,
+  "weighted_precision": 0.8737538688511038,
+  "weighted_recall": 0.8733333333333333,
+  "weighted_f1": 0.8699697409173347,
+  "macro_pr_auc_ovr": 0.8377236418592469,
+  "ece": 0.09283518236714242,
+  "ece_n_bins": 15,
+  "reliability_bins": [
+    {
+      "lo": 0.0,
+      "hi": 0.06666666666666667,
+      "count": 0,
+      "accuracy": null,
+      "mean_confidence": null
+    },
+    {
+      "lo": 0.06666666666666667,
+      "hi": 0.13333333333333333,
+      "count": 0,
+      "accuracy": null,
+      "mean_confidence": null
+    },
+    {
+      "lo": 0.13333333333333333,
+      "hi": 0.2,
+      "count": 1,
+      "accuracy": 0.0,
+      "mean_confidence": 0.1949416187892996
+    },
+    {
+      "lo": 0.2,
+      "hi": 0.26666666666666666,
+      "count": 3,
+      "accuracy": 0.0,
+      "mean_confidence": 0.22289094832252063
+    },
+    {
+      "lo": 0.26666666666666666,
+      "hi": 0.3333333333333333,
+      "count": 8,
+      "accuracy": 0.0,
+      "mean_confidence": 0.30550662666311085
+    },
+    {
+      "lo": 0.3333333333333333,
+      "hi": 0.4,
+      "count": 8,
+      "accuracy": 0.375,
+      "mean_confidence": 0.36778297532838333
+    },
+    {
+      "lo": 0.4,
+      "hi": 0.4666666666666667,
+      "count": 12,
+      "accuracy": 0.25,
+      "mean_confidence": 0.43011520606843745
+    },
+    {
+      "lo": 0.4666666666666667,
+      "hi": 0.5333333333333333,
+      "count": 24,
+      "accuracy": 0.4583333333333333,
+      "mean_confidence": 0.5013840110082614
+    },
+    {
+      "lo": 0.5333333333333333,
+      "hi": 0.6,
+      "count": 26,
+      "accuracy": 0.4230769230769231,
+      "mean_confidence": 0.5643378751151898
+    },
+    {
+      "lo": 0.6,
+      "hi": 0.6666666666666666,
+      "count": 29,
+      "accuracy": 0.2413793103448276,
+      "mean_confidence": 0.6387894821964197
+    },
+    {
+      "lo": 0.6666666666666666,
+      "hi": 0.7333333333333333,
+      "count": 21,
+      "accuracy": 0.5714285714285714,
+      "mean_confidence": 0.7016546268105011
+    },
+    {
+      "lo": 0.7333333333333333,
+      "hi": 0.8,
+      "count": 29,
+      "accuracy": 0.6206896551724138,
+      "mean_confidence": 0.7691659016713072
+    },
+    {
+      "lo": 0.8,
+      "hi": 0.8666666666666667,
+      "count": 63,
+      "accuracy": 0.4603174603174603,
+      "mean_confidence": 0.8330293542837237
+    },
+    {
+      "lo": 0.8666666666666667,
+      "hi": 0.9333333333333333,
+      "count": 101,
+      "accuracy": 0.5544554455445545,
+      "mean_confidence": 0.9015421054081518
+    },
+    {
+      "lo": 0.9333333333333333,
+      "hi": 1.0,
+      "count": 2675,
+      "accuracy": 0.9233644859813084,
+      "mean_confidence": 0.9948301699722226
+    }
+  ],
+  "best_5_classes_by_f1": [
+    {
+      "label": "Books",
+      "f1": 1.0,
+      "support": 1
+    },
+    {
+      "label": "Brokers",
+      "f1": 1.0,
+      "support": 21
+    },
+    {
+      "label": "Financial Statements",
+      "f1": 1.0,
+      "support": 25
+    },
+    {
+      "label": "Non-Disparagement",
+      "f1": 1.0,
+      "support": 14
+    },
+    {
+      "label": "Qualifications",
+      "f1": 1.0,
+      "support": 1
+    }
+  ],
+  "worst_5_classes_by_f1": [
+    {
+      "label": "Assigns",
+      "f1": 0.0,
+      "support": 1
+    },
+    {
+      "label": "Applicable Laws",
+      "f1": 0.14285714285714285,
+      "support": 16
+    },
+    {
+      "label": "Powers",
+      "f1": 0.2222222222222222,
+      "support": 4
+    },
+    {
+      "label": "Venues",
+      "f1": 0.4444444444444444,
+      "support": 6
+    },
+    {
+      "label": "Agreements",
+      "f1": 0.46153846153846156,
+      "support": 14
+    }
+  ],
+  "macro_f1_check": 0.8090515439998669
+}
