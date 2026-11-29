@@ -1,4 +1,4 @@
-# Single source of truth for all pricing. No prices may be hardcoded elsewhere.
+# All prices used by the project. No price is hardcoded anywhere else.
 # Rates are USD per 1,000,000 tokens unless stated otherwise.
 
 version: 2
@@ -9,19 +9,18 @@ source_url: "https://platform.claude.com/docs/en/about-claude/pricing"
 
 # Multipliers applied on top of a model's base rates.
 #
-# These STACK. The docs state the caching multipliers stack with other pricing
-# modifiers including the Batch API discount. So a cache-read token inside a batch
-# bills at 0.5 * 0.1 * base_input. Cross-check: the docs' batch table lists Sonnet 5
-# batch input at $1/MTok, exactly 0.5x the $2 base.
+# They multiply together: the pricing docs say cache multipliers stack with the Batch
+# API discount, so a cache-read token inside a batch costs 0.5 * 0.1 * base input.
+# The docs' batch table agrees: Sonnet 5 batch input is $1/MTok, half the $2 base.
 #
-# Cache break-even (from the docs): caching pays off after ONE cache read at 5m
-# (1.25x write), or after TWO cache reads at 1h (2.0x write).
+# Caching pays for itself after one cache read with the 5-minute TTL (1.25x write)
+# or after two cache reads with the 1-hour TTL (2.0x write).
 modifiers:
   batch_discount: 0.5        # Batch API: 50% off, flat.
   cache_read_multiplier: 0.1 # Cache-hit input tokens bill at 10% of base input.
   cache_write_multipliers:
     "5m": 1.25               # 5-minute TTL cache write
-    "1h": 2.0                # 1-hour TTL cache write (our default; see CLAUDE.md)
+    "1h": 2.0                # 1-hour TTL cache write (the project default)
 
 providers:
 
@@ -38,9 +37,9 @@ providers:
         tokenizer_generation: new   # 4.7+ tokenizer; ~30% more tokens than pre-4.7
       claude-sonnet-5:
         alias: sonnet-5
-        # DO NOT "CORRECT" THIS TO $3/$15. The $2/$10 rate was introductory through
-        # 2026-08-31 and is now the STANDARD price; the docs state the planned
-        # increase to $3/$15 will NOT occur. Verified 2026-09-07.
+        # $2/$10 is the standard price, not an error. It was introductory until
+        # 2026-08-31 and the docs say the planned rise to $3/$15 will not happen.
+        # Checked 2026-09-07.
         input: 2.0
         output: 10.0
         supports_batch: true
@@ -54,8 +53,8 @@ providers:
         supports_cache: true
         tokenizer_generation: new
 
-  # ---- Free-tier development providers. Money cost is 0; the binding constraint
-  # ---- is rate limits, so track requests/tokens rather than dollars.
+  # Free-tier providers for development only. They cost nothing; the limit is the
+  # rate limit, so track requests and tokens rather than dollars.
   gemini:
     enabled: true
     notes: "PLACEHOLDER — free tier, development iteration only. Fill in model ids
@@ -84,88 +83,62 @@ providers:
         supports_cache: false
         limits: {requests_per_minute: null, requests_per_day: null, tokens_per_minute: null}
 
-# Amortized cost of local inference (Tier 0 / Tier 1) so local and API tiers can be
-# compared on one axis.
+# Amortized cost of local inference (Tier 0 / Tier 1), so local and API tiers can be
+# compared in the same unit.
 #
-# lifetime_requests is DERIVED, never assumed:
+# lifetime_requests is derived, not assumed:
 #   lifetime_requests = measured_throughput_rps * 3600 * 24 * 365
 #                       * device_lifetime_years * duty_cycle
 #   amortized_cost_per_request = device_cost_usd / lifetime_requests
 local_hardware:
   device_name: "Apple Silicon Mac Mini (10-core CPU / 10-core GPU)"
-  device_cost_amount: 59900        # to be confirmed against the actual receipt
+  device_cost_amount: 59900        # INR, list price; not yet checked against the receipt
   device_cost_currency: INR
   fx:
     usd_per_inr_rate: 94.50
     fx_verified_on: 2026-09-07
     fx_source: "xe.com / Yahoo Finance INR=X mid-market"
-  # device_cost_usd is DERIVED: device_cost_amount / usd_per_inr_rate
-  # Never store a hardcoded USD figure — the rate moves and the report must be auditable.
-  # Any INR-derived number in the report must be stated alongside the FX rate and its date.
+  # device_cost_usd is derived as device_cost_amount / usd_per_inr_rate. No USD figure
+  # is stored here because the rate moves. Any INR-derived number in the report is
+  # given with the FX rate and its date.
   device_lifetime_years: 3
-  duty_cycle: 0.25                 # fraction of wall-clock the box actually serves
-  # MEASURED 2026-09-09 on the THREE TRAINED INT8 artefacts, 3 runs each (9 runs),
-  # commit 8c5a5ed4, clean tree. Mac Mini, ONNX INT8, DeBERTa-v3-base, max_length 512,
-  # batch size 1 (fastest of 1/8/16/32). Rule: PREREGISTRATION 3aj — mean over ALL runs,
-  # no outlier excluded. Aggregate: results/bench_tier0_encoder_onnx_int8_aggregate.json
+  duty_cycle: 0.25                 # assumed fraction of wall-clock time spent serving
+  # Throughput, measured 2026-09-09 on the three trained INT8 models, 3 runs each
+  # (9 runs), commit 8c5a5ed4, clean tree. Mac Mini, ONNX INT8, DeBERTa-v3-base,
+  # max_length 512, batch size 1 (the fastest of 1/8/16/32). Mean over all runs, none
+  # excluded. Aggregate: results/bench_tier0_encoder_onnx_int8_aggregate.json
   #
-  # This REPLACES the untrained-probe figure of 30.23 and discharges 3aa's standing
-  # caveat. The probe over-estimated by 6.6% and sits 1.58 sd from the trained mean —
-  # inside noise, but less comfortably than the earlier n=3 comparison suggested (that
-  # comparison said 0.75 sd and was computed on a contaminated set; see 3e instance 8).
+  # This replaces the untrained-probe figure of 30.23. The probe was 6.6% high,
+  # 1.58 sd from the trained mean.
   #
-  # RUN-ORDER DRIFT IS PRESENT AND IS A STATED LIMITATION, not a correction applied here.
-  # Run-block means declined 29.06 -> 28.23 -> 27.79 over ~10 minutes (4.4%), and the
-  # block term is 22.3% of total variance. It is NOT a clean thermal story: only 2 of 3
-  # artefacts are monotonic in run order, and F(run) = 0.87 on df=(2,4) does not reach
-  # significance. The mean over all 9 runs is used because the true operating regime is
-  # unmeasured — at duty_cycle 0.25 the device has idle time to cool, so a duty-cycled
-  # box plausibly runs at or above this rate, while sustained serving plausibly runs
-  # below it. Picking run 1 or run 3 would be selecting an operating regime we have not
-  # measured. A 30+ minute plateau run is what would settle it; until then this number
-  # is the mean over a 10-minute window that had not demonstrably plateaued.
+  # Run-order drift is a stated limitation, not corrected for. Run-block means fell
+  # 29.06 -> 28.23 -> 27.79 over about 10 minutes (4.4%), 22.3% of total variance.
+  # It is not clearly thermal: only 2 of 3 models fall monotonically, and F(run) = 0.87
+  # on df=(2,4) is not significant. The mean over all 9 runs is used because the real
+  # operating regime was not measured; a run of 30 minutes or more would settle it.
   assumed_lifetime_requests: 670805531   # = 28.3615 * 3600*24*365 * 3y * 0.25 duty
   measured_throughput_rps: 28.3615
-  # sd is now MEASURED and no longer null. 1.1839 is the spread of THESE 9 runs (4.2%
-  # relative). The previous null was correct at the time: the only available figure was
-  # the spread of a different measurement, and pairing an old spread with a new mean
-  # would have misreported the precision of a number the E6 curve depends on.
+  # Requests per second; sd over the same 9 runs (4.2% relative).
   measured_throughput_rps_sd: 1.1839
   measured_throughput_rps_n_runs: 9
-  # Energy term — MEASURED 2026-09-08, no longer null. See energy_note below for the
-  # SoC-vs-wall limitation, which is the reason the fields are named _soc_watts.
-  #
-  # THREE power figures, because LOAD and MARGINAL are different quantities and are not
-  # interchangeable. A single `power_draw_soc_watts` field invited exactly that confusion
-  # once already — see PREREGISTRATION 3ab, where load power was divided by throughput
-  # and the resulting mismatch was recorded as a defect in a measurement that was sound.
-  power_draw_soc_watts_idle: 0.7562      # sd 0.4441; incurred whether or not Tier 0 serves
-  power_draw_soc_watts_load: 18.5108     # sd 0.2921; total under sustained load
-  power_draw_soc_watts_marginal: 17.7546 # sd 0.5449; load - idle; THIS is the one E6 uses
-  power_draw_wall_watts: null            # not obtainable from powermetrics; needs a meter
-  # DERIVED FROM THE MARGINAL FIGURE: 17.7546 W / 28.3615 req/s = 0.62601 J/req. The
-  # value below is 0.6269, the mean of the nine per-run quotients; mean-of-ratios and
-  # ratio-of-means differ by 0.0009, inside the identity test's tolerance.
-  # Marginal, not load, is the correct baseline for E6: idle draw is incurred whether or
-  # not Tier 0 serves a single clause, so charging it to per-clause cost would
-  # double-count baseline machine cost that the capital term already carries.
-  # The identity is asserted in tests/test_local_hardware.py, so this comment cannot
-  # drift away from the numbers it describes.
+  # Power, measured with powermetrics. These are SoC package figures (CPU+GPU+ANE),
+  # not wall power; see energy_note below. Idle, load and marginal (load minus idle)
+  # are kept apart because they are different quantities.
+  power_draw_soc_watts_idle: 0.7562      # watts, measured, sd 0.4441; drawn whether or not Tier 0 serves
+  power_draw_soc_watts_load: 18.5108     # watts, measured, sd 0.2921; total under sustained load
+  power_draw_soc_watts_marginal: 17.7546 # watts, measured, sd 0.5449; load - idle; used by E6
+  power_draw_wall_watts: null            # not measured; powermetrics cannot give it, a meter could
+  # Joules per request from the marginal power: 17.7546 W / 28.3615 req/s = 0.62601.
+  # The value below, 0.6269, is the mean of the nine per-run quotients; the two differ
+  # by 0.0009. Marginal rather than load power is used because idle draw is paid
+  # anyway and is already covered by the capital term.
   energy_joules_per_request: 0.6269
   energy_joules_per_request_sd: 0.0311
-  # TARIFF — ASSUMED, NOT MEASURED. Split so the basis cannot be misread, for the same
-  # reason the power field was split (PREREGISTRATION 3ab): a value whose basis is not
-  # stated invites a confident wrong reading. This one is worse than ambiguous — it is a
-  # guess.
-  #
-  # 0.0847 USD/kWh is ~Rs 8/kWh at the recorded FX, a guess at a Rajasthan domestic slab.
-  # It was supplied in conversation, NOT read off a bill, and has never been verified.
-  # Do not promote it to _measured without an actual tariff document.
-  #
-  # src/eval/breakeven.py reads _measured FIRST and will REFUSE to fall back to _assumed
-  # unless the caller passes allow_assumed_tariff=True, and every result it returns
-  # carries tariff_is_assumed. Hard rule 11: an approximation must be asked for by name
-  # and must be marked in the output; it may never be substituted silently.
+  # Electricity tariff in USD/kWh. The measured field is empty. The assumed value,
+  # 0.0847 USD/kWh, is an assumed Rajasthan domestic rate of about Rs 8/kWh at the FX
+  # rate above; it was not taken from a bill. Fill the measured field only from an
+  # actual tariff document. resolve_tariff in src/evaluation.py uses the assumed value
+  # only when the caller passes allow_assumed=True, and then marks the result as assumed.
   electricity_cost_usd_per_kwh_measured: null
   electricity_cost_usd_per_kwh_assumed: 0.0847
   per_tier_throughput:
@@ -175,34 +148,32 @@ local_hardware:
       p50_latency_ms: 25.3969
       p50_latency_ms_sd: 0.8824
       p95_latency_ms: 99.7950
-      p95_latency_ms_sd: 3.5058      # 3.5% relative; p95 is the noisiest field measured
+      p95_latency_ms_sd: 3.5058      # 3.5% relative; the noisiest field measured
       n_runs: 9
       batch_size: 1
       max_length: 512
       # batch-size sweep (throughput req/s): bs1 30.16 | bs8 10.96 | bs16 9.38 | bs32 8.13
       # max_length 256 at bs8: 17.03 rps, p50 63.8ms  (E7 latency input)
-      # NOTE: that sweep is still from the untrained probe. Only the bs1 row above has
-      # been re-measured on the trained artefacts; E7 should re-measure its own row.
+      # That sweep is from the untrained probe. Only the bs1 row above was re-measured
+      # on the trained models.
       measured_on: "3 trained INT8 artefacts x 3 runs, commit 8c5a5ed4, clean tree"
-      # WEIGHT-INDEPENDENCE: MEASURED, not argued (3aa discharged). Within-artefact
-      # variance exceeds between-artefact variance on every field: b/w = 0.74 throughput,
-      # 0.87 p50, 0.72 p95, 0.51 watts, 0.37 J/req. F(artefact) = 1.04 on df=(2,4)
-      # against a 95% critical value of 6.94 — artefact explains nothing beyond noise.
-      # Per-artefact means: ce_1 28.50, ce_2 27.60, ce_3 28.98.
+      # Throughput does not depend on the trained weights (measured). Within-model
+      # variance exceeds between-model variance on every field: b/w = 0.74 throughput,
+      # 0.87 p50, 0.72 p95, 0.51 watts, 0.37 J/req. F(model) = 1.04 on df=(2,4) against
+      # a 95% critical value of 6.94. Per-model means: ce_1 28.50, ce_2 27.60, ce_3 28.98.
       weight_independence_f_artefact: 1.04
       weight_independence_f_crit_95: 6.94
       run_order_block_share_of_variance: 0.223
       run_order_block_means: [29.06, 28.23, 27.79]   # see the drift limitation above
-      # SoC PACKAGE power only (powermetrics "Combined Power" = CPU+GPU+ANE).
-      # EXCLUDES RAM, SSD, PSU losses, networking, fans — it is NOT wall power.
-      # First measurement (idle 0.2 / load 16.0 W) came from the pre-fix harness whose
-      # load loop re-initialised a 245 MB ORT session each pass, so it measured model
-      # loading as well as inference. Re-measure with the fixed harness.
-      power_draw_soc_watts_idle: 0.7562        # sd 0.4441 over 9 runs
-      power_draw_soc_watts_load: 18.5108       # sd 0.2921
-      power_draw_soc_watts_marginal: 17.7546   # sd 0.5449; load - idle; E6 uses this one
-      power_draw_wall_watts: null     # NOT obtainable from powermetrics; needs a meter
-      energy_joules_per_request: 0.6269        # sd 0.0311; = marginal / requests_per_second
+      # SoC package power only (powermetrics "Combined Power" = CPU+GPU+ANE). It leaves
+      # out RAM, SSD, PSU losses, networking and fans, so it is not wall power.
+      # An earlier reading (idle 0.2 / load 16.0 W) came from a harness that reloaded the
+      # 245 MB ORT session on every pass and is not used.
+      power_draw_soc_watts_idle: 0.7562        # watts, sd 0.4441 over 9 runs
+      power_draw_soc_watts_load: 18.5108       # watts, sd 0.2921
+      power_draw_soc_watts_marginal: 17.7546   # watts, sd 0.5449; load - idle; used by E6
+      power_draw_wall_watts: null     # not measured; needs a meter
+      energy_joules_per_request: 0.6269        # J/request, sd 0.0311; marginal / requests_per_second
       energy_joules_per_request_sd: 0.0311
       energy_note: >
         MEASURED, not assumed. 0.6269 J/request is the MARGINAL figure
@@ -227,41 +198,28 @@ local_hardware:
         RETROSPECTIVELY VALIDATED rather than merely assumed — with the correction that
         the probe over-estimated throughput by 6.6% (1.58 sd), so every probe-derived
         figure was optimistic by that margin.
-    # ---- THE DEPLOYED PRECISION as of 3bg. Added ALONGSIDE the INT8 row, which is
-    # ---- untouched: INT8 remains the measured basis of every E6 number published so
-    # ---- far, and overwriting it would silently restate results rather than add to them.
+    # The served precision (FP32). Added next to the INT8 row, which is unchanged and
+    # remains the basis of the published E6 numbers.
     tier0_encoder_onnx_fp32:
-      # INCOMPLETE FOR E6, AND THE INCOMPLETENESS IS THE POINT. `powermetrics` requires
-      # sudo and no passwordless sudo is configured on this machine, so the harness was
-      # run with --skip-power and every run is marked complete_for_e6=false.
-      # scripts/bench_aggregate.py REFUSES to aggregate them, which is correct: E6's
-      # asymptote IS the power term, and a curve built without it tends to zero and makes
-      # local always win at volume. The throughput and latency figures below are real
-      # measurements; the energy ones are absent, not estimated (hard rule 11).
-      # ENERGY MEASURED 2026-09-11 under sudo on the SERVED artefact (§3bl). This row
-      # is no longer incomplete. What it is NOT: a replacement for the INT8 row, which
-      # stays exactly as measured and remains the basis of every published E6 number.
+      # Throughput, latency and energy measured 2026-09-11 with sudo powermetrics on the
+      # served model. This row does not replace the INT8 row.
       status: measured
       energy_measured_on: "models/onnx_ce10ep_1_fp32 (E1b seed 1, the SERVED artefact), 3 runs, arm64_local, 2026-09-11, sudo powermetrics"
-      # SAME PROTOCOL AND REPLICATE COUNT AS THE INT8 ROW: 3 artefacts x 3 runs = 9 runs,
-      # batch size 1, max_length 512, mean over ALL runs with no outlier excluded (3aj).
-      # The three FP32 ONNX exports come from fp32_ce_{1,2,3} through the export path
-      # 3be's control validated byte-for-byte.
-      # ⚠ THROUGHPUT IS SESSION-DEPENDENT BY ~20% AND THAT IS MEASURED, NOT SUSPECTED.
-      # Two figures for the same precision exist and they disagree by 26%:
-      #   morning session (3 artefacts x 3 runs, --skip-power) : 24.5969 +/- 2.2374
-      #   energy session  (served artefact  x 3 runs, sudo)    : 30.9137 +/- 0.6698
-      # An INTERLEAVED CONTROL (§3bl) settles which it is: onnx_ce_1_fp32 and
-      # onnx_ce10ep_1_fp32 alternated, 3 runs each, one session, same protocol —
+      # Batch size 1, max_length 512, mean over all runs with none excluded.
+      # Throughput changes by about 20% between sessions (measured). Two figures exist
+      # for this precision and differ by 26%:
+      #   morning session (3 models x 3 runs, no power) : 24.5969 +/- 2.2374
+      #   energy session  (served model x 3 runs, sudo)  : 30.9137 +/- 0.6698
+      # An interleaved control in one session (onnx_ce_1_fp32 and onnx_ce10ep_1_fp32
+      # alternated, 3 runs each) gave:
       #   onnx_ce_1_fp32     29.1437 +/- 1.9072
       #   onnx_ce10ep_1_fp32 29.8622 +/- 0.2989
-      # ARTEFACT effect +0.7186 rps, inside E1's own within-session sd. SAME ARTEFACT
-      # ACROSS SESSIONS +4.8471 rps = +19.95%. The 26% gap is MEASUREMENT CONDITIONS,
-      # not weights. Any figure derived from throughput inherits that ~20% band.
+      # Model effect +0.7186 rps; same model across sessions +4.8471 rps (+19.95%).
+      # The gap comes from measurement conditions, not weights, and any figure derived
+      # from throughput carries that band.
       #
-      # THE SERVED ROW USES THE ENERGY SESSION'S THROUGHPUT, because J/req is
-      # marginal_W / rps measured WITHIN each run: pairing this session's energy with
-      # another session's throughput would mix regimes inside a single quotient.
+      # This row uses the energy session's throughput, because J/req is marginal watts
+      # divided by req/s within each run.
       requests_per_second: 30.9137
       requests_per_second_sd: 0.6698
       requests_per_second_n_runs: 3
@@ -273,9 +231,8 @@ local_hardware:
       batch_size: 1
       max_length: 512
       measured_on: "models/onnx_ce10ep_1_fp32 x 3 runs, arm64_local, 2026-09-11, sudo powermetrics"
-      # SUPERSEDED, RETAINED (§3ax's class: a superseded figure must not be presented as
-      # current, and must not be deleted either). The morning session's 9-run FP32
-      # throughput row, measured on the three E1 FP32 exports with --skip-power:
+      # Superseded but kept: the morning session's 9-run FP32 throughput, measured on the
+      # three E1 FP32 exports without power readings.
       superseded_2026_09_11:
         requests_per_second: 24.5969
         requests_per_second_sd: 2.2374
@@ -294,13 +251,13 @@ local_hardware:
         artefact_effect_rps: 0.7186
         same_artefact_cross_session_rps: 4.8471
         conclusion: "measurement conditions, not artefact"
-      # ENERGY — MEASURED 2026-09-11, no longer null. Three runs, NO RUN EXCLUDED (§3aj).
-      # Per-run: J/req 0.503315 / 0.515419 / 0.498270; idle 0.11465 / 0.07695 / 1.36195 W;
+      # Energy, measured 2026-09-11 over three runs, none excluded.
+      # Per run: J/req 0.503315 / 0.515419 / 0.498270; idle 0.11465 / 0.07695 / 1.36195 W;
       # marginal 15.74140 / 16.14535 / 15.01825 W.
-      power_draw_soc_watts_idle: 0.5179       # sd 0.7313 — see idle_baseline_caveat
-      power_draw_soc_watts_load: 16.1529      # sd 0.2689
-      power_draw_soc_watts_marginal: 15.6350  # sd 0.5710; load - idle; E6 uses this one
-      power_draw_wall_watts: null             # still not obtainable from powermetrics
+      power_draw_soc_watts_idle: 0.5179       # watts, sd 0.7313; see idle_baseline_caveat
+      power_draw_soc_watts_load: 16.1529      # watts, sd 0.2689
+      power_draw_soc_watts_marginal: 15.6350  # watts, sd 0.5710; load - idle; used by E6
+      power_draw_wall_watts: null             # not measured; needs a meter
       energy_joules_per_request: 0.505668
       energy_joules_per_request_sd: 0.008813
       idle_baseline_caveat: >
@@ -344,69 +301,58 @@ local_hardware:
         only precision qualified on a Linux target (§3bf/§3bg), not on speed or cost.
 
     tier1_qwen2_5_1_5b_instruct:
-      # UNMEASURED — a real gap, not a decision. Filling it needs the trained adapter
-      # served locally (mlx_lm.server or llama.cpp GGUF) and benchmarked the way Tier 0
-      # is. No GPU required; src/serve/bench_local.py is ONNX-only and needs a generation
-      # backend first. Blocks the LATENCY axis of E6, not the cost axis.
+      # Not measured. It would need the trained adapter served locally (mlx_lm.server or
+      # a llama.cpp GGUF) and benchmarked like Tier 0. This leaves E6's latency axis open,
+      # not its cost axis.
       status: unmeasured
       requests_per_second: null
       p50_latency_ms: null
       p95_latency_ms: null
       batch_size: null
     tier1_llama_3_2_3b_instruct:
-      # NOT ATTEMPTED — this model was never trained. The null is a decision, not a gap:
-      # nothing is pending, and it must not be read as work outstanding.
+      # Not attempted: this model was never trained, and nothing is pending.
       status: not_attempted
       requests_per_second: null
       p50_latency_ms: null
       p95_latency_ms: null
       batch_size: null
     tier2_claude_api:
-      # NOT APPLICABLE — deliberately null, and this is a decision rather than an
-      # omission. Claude's "throughput" is a property of the Batch API queue, not of
-      # hardware we own. stage1_results.json has real end-to-end batch latency, but a
-      # batch returning in 40 minutes says nothing about per-request service rate, and
-      # every other entry here is an rps in the amortised-hardware sense. A number in
-      # this field would be multiplied against a device cost that does not exist.
-      # Tier 2's cost axis is already fully measured in DOLLARS, from the usage blocks
-      # in results/spend_ledger.jsonl, which is the quantity E6 actually needs.
+      # Not applicable. Batch API speed is a property of the provider's queue, not of
+      # hardware the project owns, so there is no device cost to spread over it.
+      # Tier 2 cost is measured in USD from the usage fields in results/spend_ledger.jsonl.
       status: not_applicable
       requests_per_second: null
       reason: "queue latency, not hardware throughput; cost axis is measured in USD"
 
-# Budget accounting. Enforced by every spending script; see hard rules 8 and 9.
+# Budget. Every spending script prints an estimate, needs --confirm, and enforces this.
 budget:
   total_budget_usd: 15.00
-  # Any spending script must REFUSE to run if
+  # A spending script refuses to run if
   #   cumulative_recorded_spend + this_run_estimate > hard_stop_usd
   hard_stop_usd: 15.00
   stages:
     stage_1:
       name: "Zero-shot baselines"
       runs: [sonnet5_zeroshot_3000, haiku45_zeroshot_3000]
-      # REVISED 2026-09-07 after measuring real token counts. The original 3.00/7.00
-      # was written before we knew the 100-label system prompt dominates every
-      # request: the cacheable prefix is 793 tok (Haiku) / 1084 tok (Sonnet), i.e.
-      # ~87% of a mean uncached request. Figures below are batch (0.5x), 3000 rows
-      # per model, output budgeted at the 64-token max.
-      #   UNCACHED (gating) : Haiku $1.84 + Sonnet $4.72 = $6.56
-      #   CACHED, 1h TTL    : Haiku $0.77 + Sonnet $1.80 = $2.56
-      # Gating on the uncached figure per hard rule 8; cache hits in batch are
-      # best-effort and must never be assumed by a budget guard.
-      # Output budgets are PER MODEL, set from measured output length at Rung 1
-      # (20 rows each): Haiku mean 25.2 / max 64 with one truncation; Sonnet mean
-      # 22.1 / max 25 with none. Haiku gets 128 (5x its mean) because it truncated;
-      # Sonnet gets 48 (~2x its observed max) because it never came close to 64.
-      # Gating total $6.7981 — clears max_usd WITHOUT amending it.
-      # AMENDED 2026-09-07 (see PREREGISTRATION 3i): Sonnet 48 -> 40. A 600-row
-      # count_tokens sample put Batch 1's one-sided upper bound at $7.0571 with
-      # Sonnet at 48, breaching max_usd $7.00. Trimming to 40 gives $6.9371,
-      # clearing by $0.0629. max_usd was NOT raised.
+      # Revised 2026-09-07 after measuring token counts. The 100-label system prompt
+      # dominates every request: the cacheable prefix is 793 tokens (Haiku) and 1084
+      # (Sonnet), about 87% of a mean uncached request. Figures are batch (0.5x),
+      # 3000 rows per model, output budgeted at the 64-token maximum.
+      #   uncached (used for gating) : Haiku $1.84 + Sonnet $4.72 = $6.56
+      #   cached, 1h TTL             : Haiku $0.77 + Sonnet $1.80 = $2.56
+      # The budget guard uses the uncached figure, because cache hits in a batch are
+      # best effort.
+      # Output budgets are per model, from measured output length at Rung 1 (20 rows
+      # each): Haiku mean 25.2 / max 64 with one truncation; Sonnet mean 22.1 / max 25
+      # with none. Haiku gets 128 (5x its mean); Sonnet was first given 48.
+      # Amended 2026-09-07 (PREREGISTRATION 3i): Sonnet 48 -> 40. A 600-row
+      # count_tokens sample put the upper bound at $7.0571 with 48, above max_usd $7.00;
+      # 40 gives $6.9371. max_usd was not raised.
       max_output_tokens:
         claude-haiku-4-5-20251001: 128
         claude-sonnet-5: 40
-      estimated_usd: 2.80    # if prompt caching engages as hoped
-      max_usd: 7.00          # uncached worst case is $6.80; NOT amended
+      estimated_usd: 2.80    # if prompt caching works
+      max_usd: 7.00          # uncached worst case is $6.80; not amended
       gate: >
         After stage 1 completes, read usage.cache_read_input_tokens and
         usage.cache_creation_input_tokens from the returned results and compute the
