@@ -1,155 +1,36 @@
-# Deployed service configuration — E4b-A: Tier 0 INT8 -> Claude Sonnet 5, NO Tier 1.
+# Service configuration, read by src/service.py. Not referenced by any results file.
 #
-# Tier 1 is absent by MEASUREMENT, not omission. E4 reached macro-F1 0.7254 against a
-# 0.7923 bar (a 0.0669 miss, 12x the test_3000 sigma) and E4b-A records that no Tier 1
-# experiment remains in the plan. A middle tier here would serve a model the evidence
-# rejected.
-#
-# NO PRICES APPEAR IN THIS FILE. Every USD figure comes from configs/costs.yaml
-# (hard rule 5); this file only names which model's rate card to read.
+# Fields keyed by precision (fp32 / int8) are never shared: each precision has its own
+# artefact, router threshold and canary reference. The service is FP32 because the INT8
+# build scored at chance on an x86 CPU without AVX-512 VNNI and diverged in a Linux
+# aarch64 container.
 
 tier0:
-  # PRECISION IS THE DEPLOYMENT DECISION, and it is fp32 by measurement (3bg).
-  # INT8 is qualified on NO Linux target: it diverges between macOS-arm64 and
-  # Linux-aarch64 (60/200 predictions differ, logit correlation 0.866, accuracy
-  # 0.9000 -> 0.6400, see 3bf) and collapses to chance on Kaggle's non-VNNI x86
-  # (macro-F1 0.000166 against torch FP32's 0.8111). FP32 ONNX shows 0/200
-  # disagreements across the same two platforms and matches torch FP32 on x86 at
-  # 99.97% argmax agreement. The cost is size and latency, not accuracy: FP32 scores
-  # 0.9150 on the canary against INT8's 0.9000.
-  #
-  # EVERYTHING PRECISION-DEPENDENT IS KEYED BY IT below — the artefact, the router
-  # threshold and the canary's measured accuracy. They are not interchangeable: FP32
-  # and INT8 have different margin distributions (thresholds 0.1347 vs 0.1154 at the
-  # same 4.056% escalation rate), so a threshold from the wrong precision yields an
-  # escalation rate nobody chose.
-  precision: fp32          # fp32 | int8
-
-  # SWAPPED TO E1b SEED 1 (§3bc, 2026-09-11). Previously models/onnx_ce_1_fp32 (E1).
-  #
-  # WHICH SEED, AND HOW IT WAS CHOSEN: by SELECTION macro-F1 on train_holdout_3000 —
-  # 0.819297 (seed 1) vs 0.815113 / 0.815256 — NOT by test_3000. Seed 1 is NOT the
-  # test-best of the three (seed 3 is, at FP32 0.813919 against seed 1's 0.811111), so
-  # the selection rule cost 0.0028 of test macro-F1 and was followed anyway. Choosing on
-  # test would have made test_3000 a selection split (hard rule 1).
-  #
-  # E1b DID NOT MEET ITS ACCEPT RULE (§3bi: INT8 3-seed mean 0.798744 < 0.80). That rule
-  # governs whether the EXPERIMENT is accepted, not which artefact is best to serve. On
-  # the served configuration — arm64 ONNX FP32, same scorer, same rows — E1b seed 1
-  # scores 0.809052 against E1 seed 1's 0.763053. Serving the worse artefact because the
-  # better one missed an INT8 bar would be a rule misapplied, not a rule respected.
-  #
-  # CONFIGURED, NOT HARDCODED. Changing the weights REQUIRES re-running
-  # scripts/calibrate_router_threshold.py: the margin distribution moves with the
-  # weights — it moved 0.134668 -> 0.528864 here, 3.9x, at the SAME 4.056% escalation
-  # rate — and the threshold file records which artefact it was calibrated on so a
-  # mismatch is refused at startup rather than served.
-  model_dir:
+  precision: fp32          # fp32 | int8; TIER0_PRECISION overrides
+  model_dir:               # TIER0_MODEL_DIR overrides (used when the model is mounted)
     fp32: models/onnx_ce10ep_1_fp32
     int8: models/int8_ce_1
   max_length: 512
 
 router:
-  # Loaded from a file produced by dev_2000 calibration (hard rule 1). NEVER computed
-  # at request time — a threshold fitted to live traffic is fitted to the wrong
-  # distribution and drifts with no record.
-  # Keyed by precision, and ServiceConfig REFUSES a threshold whose recorded precision
-  # does not match the served one.
+  # Calibrated on dev_2000 only. A clause is flagged needs_review when its top-two softmax
+  # margin is below the threshold (about the lowest 4% of the dev distribution).
   threshold_file:
     fp32: configs/router_threshold_fp32.json
     int8: configs/router_threshold_int8.json
   signal: margin
 
-tier2:
-  # ESCALATION IS OFF. TIER 0 ONLY. Decision recorded in §3bc/§3bm, 2026-09-11.
-  #
-  # WHY, and it is a measurement not a preference: at this exact operating point — the
-  # served artefact, the served threshold, test_3000 — the cascade's macro-F1 is 0.809874
-  # against Tier 0 alone at 0.809052. Delta +0.000822, paired bootstrap 95% CI
-  # [-0.0060, +0.0072], p = 0.857, INCLUDES 0. McNemar on the 129 escalated rows: 28/21,
-  # net +7, exact p = 0.392. The escalation target does not pay for itself in accuracy.
-  #
-  # THE ROUTER STAYS ON AND IS STILL DOING ITS JOB. Tier 0 scores 0.3488 on the rows it
-  # selects against 0.8733 overall — the margin signal identifies genuinely hard clauses.
-  # What it cannot do is hand them to something that answers them better. Those rows are
-  # now FLAGGED (`low_confidence: true`, `needs_review: true`) instead of escalated, so
-  # the routing information is kept and the API bill is zero.
-  #
-  # REVERSIBLE BY CONFIG ALONE. Tier 2 code, its tests, the spend cap, the ledger path
-  # and the threshold are all unchanged and still exercised. Flip `enabled` back to true.
-  enabled: false
-  # The escalation target. Sonnet 5's rates live in costs.yaml under this exact id.
-  model: claude-sonnet-5
-  max_output_tokens: 40      # matches the stage-1 budget decision in costs.yaml
-  # NULL MEANS OMIT THE KEY, not send null. Sonnet 5 REJECTS `temperature`
-  # ("deprecated for this model"), which is why scripts/submit_batch.py passes
-  # temperature=None for both Stage 1 legs. The deployed tier must send the same
-  # request the baseline was measured with; sending 0.0 here was rejected by the API
-  # on every escalation.
-  temperature: null
-  # Escalation happens ONLY when ANTHROPIC_API_KEY is set. With no key the service
-  # returns the Tier 0 answer and marks escalation_skipped=true. It never pretends.
-  # Interactive serving is NOT batch: the 50% Batch API discount does not apply and
-  # must not be claimed. Offline evaluation still uses batch (hard rule 4).
-  batch: false
-  # SPEND CAP, in USD. On reaching it the service REFUSES to escalate and returns the
-  # Tier 0 answer with escalation_skipped=true — a stop, not a throttle.
-  #
-  # SCOPED TO THIS SERVICE'S run_id BELOW, and that is the whole point. The ledger also
-  # holds every offline experiment run, ~$3.58 of it. Checking this cap against the
-  # WHOLE ledger compared $1.00 to $3.58 and made the cap permanently reached: the
-  # service refused every escalation and returned escalation_skipped=true on every
-  # request, which looks exactly like a healthy service whose router never fires.
-  #
-  # The project's $15 budget.hard_stop_usd is a DIFFERENT limit and still reads the
-  # whole ledger, so serving spend does count against the project even though
-  # experiment spend does not count against this cap. The scoping is one-directional
-  # on purpose.
-  #
-  # A cache hit spends nothing and is served without consulting the cap.
-  spend_cap_usd: 1.00
-  # Names this service's entries in the ledger so live serving spend is separable from
-  # the offline experiment runs. IT IS ALSO THE CAP'S ACCOUNTING BUCKET: changing it
-  # RESETS spend_cap_usd, because spend recorded under the old tag no longer matches.
-  # Deliberate, but a footgun — do not change it casually.
-  run_id: serve_tier0_sonnet5
-
 canary:
-  # Startup refusal. MEASURED 2026-09-10 on THIS arm64 host with models/int8_ce_1:
-  # 180/200 = 0.9000 accuracy on the frozen TRAIN row set in configs/canary_200.json.
-  #
-  # FLOOR = 0.80, i.e. 0.10 absolute below the measured value. Chosen so it cannot be
-  # tripped by benign cross-ISA INT8 numeric jitter — E3 measured the largest FP32/INT8
-  # delta in this project at 0.0083, so 0.10 is ~12x that — while sitting far above the
-  # failure it exists to catch: Kaggle's non-VNNI x86 scored these same weights at
-  # macro-F1 0.0037, i.e. chance, WITH NO ERROR RAISED. HF Spaces is x86.
-  #
-  # These are TRAIN rows the model was fitted on, so the canary number is NOT comparable
-  # to any test_3000 accuracy and must never be reported as an accuracy result.
-  # The ROW SET is precision-independent (the same 200 frozen TRAIN rows); the measured
-  # accuracy is not, so it is keyed.
+  # 200 frozen train rows (not test rows), classified at startup. Predictions are
+  # refused until accuracy reaches min_accuracy.
   row_set: configs/canary_200.json
   measured_accuracy:
-    # E1b seed 1, MEASURED ON BOTH PLATFORMS: 191/200 on macOS-arm64 AND on
-    # Linux-aarch64 (§3bc, 2026-09-11).
-    # The E1 artefact re-measured on this host at 0.9150 = 183/200, reproducing §3bg's
-    # recorded value exactly — that is the control which says the harness did not move.
     fp32: 0.9550
-    # macOS-arm64 only. 0.6400 on Linux-aarch64 — which is why INT8 is not served.
     int8: 0.9000
   measured_on:
     fp32: "arm64_local + linux/aarch64 container, models/onnx_ce10ep_1_fp32, 2026-09-11"
     int8: "arm64_local (Apple Silicon) ONLY, models/int8_ce_1, 2026-09-10"
   min_accuracy:
-    # BOTH FLOORS STAY AT 0.80 ACROSS THE E1b SWAP, and the FP32 one is now SLACKER than
-    # §3bc's construction: that construction put a floor ~0.10-0.115 below measured,
-    # which at 0.9550 would give ~0.84-0.855. 0.80 sits 0.155 below. Held at 0.80
-    # deliberately so the swap changes ONE thing (the weights) and the refusal boundary
-    # is the same boundary §3bf and §3bg were measured against — but this is a CHOICE,
-    # not a derivation, and it makes the canary less sensitive than the construction
-    # would. Recorded rather than quietly re-derived; see §3bc.
-    # The INT8 floor STAYS at 0.80 (3bf): a floor moved to accommodate a failing
-    # platform stops measuring health.
     fp32: 0.80
     int8: 0.80
   enabled: true
