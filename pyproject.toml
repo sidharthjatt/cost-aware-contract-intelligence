@@ -1,5 +1,5 @@
 [project]
-name = "reasonable-doubt"
+name = "cost-aware-contract-intelligence"
 version = "0.2.0"
 description = "LEDGAR contract clause classification: fine-tuned DeBERTa, a QLoRA baseline and a Claude baseline, compared on macro-F1 and cost."
 requires-python = ">=3.11"

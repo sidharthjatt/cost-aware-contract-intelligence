@@ -722,7 +722,7 @@ def create_app(config: ServiceConfig | None = None, *, tier0=None,
     else:
         run_canary_into_gate(reraise=True)
 
-    app = FastAPI(title="Reasonable Doubt",
+    app = FastAPI(title="Cost-Aware Contract Intelligence",
                   description="LEDGAR clause classifier: fine-tuned DeBERTa-v3-base, ONNX FP32.")
 
     def facts() -> dict:

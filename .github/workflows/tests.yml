@@ -42,4 +42,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the service image
-        run: docker build -t reasonable-doubt:ci .
+        run: docker build -t cost-aware-contract-intelligence:ci .

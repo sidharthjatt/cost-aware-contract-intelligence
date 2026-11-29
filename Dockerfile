@@ -1,14 +1,18 @@
 # The classification service: ONNX FP32 encoder behind FastAPI, CPU only.
 #
 # The model is not in the image. Mount it and point TIER0_MODEL_DIR at it:
-#   docker build -t reasonable-doubt:local .
+#   docker build -t cost-aware-contract-intelligence:local .
 #   docker run --rm -p 8000:8000 -v "$PWD/models:/models:ro" \
-#     -e TIER0_MODEL_DIR=/models/onnx_ce10ep_1_fp32 reasonable-doubt:local
+#     -e TIER0_MODEL_DIR=/models/onnx_ce10ep_1_fp32 cost-aware-contract-intelligence:local
 #
 # The port opens at once; /classify returns 503 until the 200-row startup canary passes.
 # The canary loads LEDGAR from the Hugging Face Hub, so the container needs network.
 
 FROM python:3.11-slim
+
+LABEL org.opencontainers.image.title="Cost-Aware Contract Intelligence" \
+      org.opencontainers.image.description="LEDGAR clause classifier: fine-tuned DeBERTa-v3-base, ONNX FP32, FastAPI" \
+      org.opencontainers.image.source="https://github.com/sidharthjatt/cost-aware-contract-intelligence"
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

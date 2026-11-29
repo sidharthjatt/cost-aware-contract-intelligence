@@ -1,4 +1,4 @@
-# Reasonable Doubt: report
+# Cost-Aware Contract Intelligence: report
 
 ## 1. Summary
 
@@ -190,7 +190,7 @@ same family.
 ## 10. Pre-registration summary
 
 Accept rules were written before each run (full record:
-[PREREGISTRATION.md at tag `pre-simplify`](https://github.com/sidharthjatt/reasonable-doubt/blob/pre-simplify/PREREGISTRATION.md)).
+[PREREGISTRATION.md at tag `pre-simplify`](https://github.com/sidharthjatt/cost-aware-contract-intelligence/blob/pre-simplify/PREREGISTRATION.md)).
 
 | ID | Rule | Result | Verdict |
 |---|---|---|---|

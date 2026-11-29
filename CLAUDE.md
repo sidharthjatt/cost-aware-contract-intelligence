@@ -1,4 +1,4 @@
-# Reasonable Doubt: notes for coding agents
+# Cost-Aware Contract Intelligence: notes for coding agents
 
 LEDGAR contract clause classification (100 classes). A fine-tuned DeBERTa-v3-base
 encoder, served as ONNX FP32 on CPU, compared with a QLoRA fine-tuned
