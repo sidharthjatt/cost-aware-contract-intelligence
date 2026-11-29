@@ -617,7 +617,7 @@ class Classifier:
             "estimated_cost_usd": cost.usd,
             "low_confidence": low,
             "needs_review": low,
-            "needs_review_meaning": "low confidence — human review recommended" if low else None,
+            "needs_review_meaning": "low confidence, human review recommended" if low else None,
             "top_3": [{"label": lbl, "score": sc} for lbl, sc in t0.top_k] if t0.top_k is not None else None,
             "distribution": list(t0.distribution) if t0.distribution is not None else None,
             "cost_detail": {

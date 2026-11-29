@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cost-Aware Contract Intelligence — contract clause classifier</title>
+<title>Cost-Aware Contract Intelligence: contract clause classifier</title>
 <style>
 /* THE PAGE OPENS WITH THE PROBLEM, NOT THE TOOL. Two costs for the same 3,000 clauses
    facing each other at display size, accuracy under each, before anything is explained.
@@ -13,7 +13,7 @@
    THREE ACCENTS, each with ONE meaning, so none of them has to carry two:
      vermilion  doubt, collapse, failure
      pine       confidence, the served path
-     brass      structure — section numbers, links, focus. Never a verdict.
+     brass      structure: section numbers, links, focus. Never a verdict.
 
    NO WEBFONTS. System stacks only: zero bytes, zero requests, no FOUT, on a service that
    already has a cold-start problem.
@@ -26,16 +26,16 @@
    fainter grey is what put the page's own caveats at 3.08:1, so hierarchy below `--mute`
    comes from size and family instead of from lightness. */
 :root {
-  /* LIGHT — ledger stock, cool grey-green. Ratios against --page. */
+  /* LIGHT: ledger stock, cool grey-green. Ratios against --page. */
   --page:#E9EBE4; --sunk:#E1E4DA;
   --ink:#17150F;            /* 15.18 */
   --mute:#6B6659;           /* 4.76  */
   --rule:#C3C8B9; --hair:#DCDFD4;
   --pine:#28564A;           /* 6.93  */
   --verm:#A5301B;           /* 5.75  */
-  --brass:#7A5E0E;          /* 5.09  — the gold read at the dark end so it carries on paper */
+  --brass:#7A5E0E;          /* 5.09, the gold read at the dark end so it carries on paper */
   /* THE PLATE IS DARK IN BOTH MODES, so it keeps its own accents in both. Reusing the
-     light-mode vermilion on it measured 2.58:1 — the needs-review state was failing AA in
+     light-mode vermilion on it measured 2.58:1, so the needs-review state was failing AA in
      light mode. These are 7.7 / 9.8 / 7.4 there. */
   --plate:#16181A; --plate-ink:#E4E7DE; --plate-mute:#9AA396; --plate-line:#3A3F42;
   --plate-verm:#F2917A; --plate-pine:#83CFB0; --plate-brass:#C9A227;
@@ -46,7 +46,7 @@
 /* DARK, DESIGNED RATHER THAN INVERTED. The ground is the same ledger stock in shadow
    (#0E1211) rather than black, so it keeps a temperature and reads as a surface; body text
    is warmed toward that stock rather than pure white. The plate cannot be darker here, so
-   it is LIT — a screen on a desk rather than a hole in it — at a measured 1.26:1 step plus
+   it is lit (a screen on a desk rather than a hole in it) at a measured 1.26:1 step plus
    its hairline. (A plate at the mockup's #1B2220 measures 1.16:1 on this ground, which is
    the separation failure this design already fixed once.)
    Ratios against --page: ink 15.62, mute 6.03, pine 9.43, vermilion 7.70, brass 7.80. */
@@ -108,7 +108,7 @@ h2.acttitle { font-size:26px; font-weight:600; letter-spacing:.02em; margin:0;
 .actlede { font-family:var(--serif); font-size:19px; color:var(--mute); margin:6px 0 34px;
            max-width:62ch; line-height:1.55 }
 
-/* provenance of the instance that answers — kept, and moved next to the instrument it
+/* provenance of the instance that answers, kept and moved next to the instrument it
    describes rather than under the masthead, where it was the first thing a visitor read. */
 .strip { display:flex; flex-wrap:wrap; gap:10px 34px; padding:14px 0;
          border-top:1px solid var(--hair); border-bottom:1px solid var(--hair);
@@ -451,7 +451,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
    present in the served HTML itself, not assembled at runtime, so the page can never show
    a `needs review` badge whose meaning is missing. tests/test_serve.py asserts this string
    is in the response body. */
-const FLAG_MEANING = 'low confidence — human review recommended';
+const FLAG_MEANING = 'low confidence, human review recommended';
 let FACTS = null, LAST = null, busy = false, wokeUp = false;
 
 /* ------------------------------------------------------------------ the chart
@@ -747,7 +747,7 @@ async function loadFacts() {
     + 'policies, governance and duties read like contract prose, while recipes and sport do not.';
   $('s5fine2').innerHTML = 'The margin measures how cleanly a text maps onto <b>one of the '
     + '100 classes</b>. It does not measure whether the text belongs to the label space at '
-    + 'all, and it was never calibrated to — the threshold comes from a held-out split '
+    + 'all, and it was never calibrated to: the threshold comes from a held-out split '
     + 'containing only contract clauses, so nothing in its calibration has ever seen an '
     + 'out-of-domain input. ' + esc(o.caveat) + ' The privacy-policy example above reproduces '
     + 'it; this is not fixed, because fixing it is out-of-distribution detection and that is '
