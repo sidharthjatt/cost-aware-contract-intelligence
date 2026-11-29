@@ -168,7 +168,7 @@ local_hardware:
       # Throughput, latency and energy measured 2026-09-11 with sudo powermetrics on the
       # served model. This row does not replace the INT8 row.
       status: measured
-      energy_measured_on: "models/onnx_ce10ep_1_fp32 (E1b seed 1, the SERVED artefact), 3 runs, arm64_local, 2026-09-11, sudo powermetrics"
+      energy_measured_on: "models/onnx_ce10ep_1_fp32 (E1b seed 1, the served model), 3 runs, arm64_local, 2026-09-11, sudo powermetrics"
       # Batch size 1, max_length 512, mean over all runs with none excluded.
       # Throughput changes by about 20% between sessions (measured). Two figures exist
       # for this precision and differ by 26%:
