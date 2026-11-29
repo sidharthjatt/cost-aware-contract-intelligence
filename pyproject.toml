@@ -14,7 +14,7 @@ dependencies = [
   "pydantic>=2.7",
   "scikit-learn>=1.5",
   "onnxruntime==1.29.0",          # the version every artefact was produced and scored with
-  "transformers>=4.44,<4.58",
+  "transformers==5.0.0",         # the tokenizer that produced the published test_3000 scores; see REPORT
   "sentencepiece>=0.2",
   "protobuf>=4.25",               # needed by the DeBERTa tokenizer
   "fastapi>=0.111",

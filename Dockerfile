@@ -21,7 +21,7 @@ WORKDIR /app
 
 RUN pip install --no-cache-dir \
       "onnxruntime==1.29.0" \
-      "transformers>=4.44,<4.58" \
+      "transformers==4.57.6" \
       "sentencepiece>=0.2" \
       "protobuf>=4.25" \
       "numpy>=1.26" \
