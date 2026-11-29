@@ -1,7 +1,10 @@
-# Reasonable Doubt
+# Cost-Aware Contract Intelligence
 
 Contract clause classification on LEDGAR: a fine-tuned encoder compared with a QLoRA
 fine-tuned small LLM and with zero-shot Claude, on macro-F1 and on cost per clause.
+
+This project was previously called Reasonable Doubt; the model repository, the Cloud Run
+service and older links still use that name.
 
 ## Problem and data
 
@@ -41,13 +44,15 @@ Evaluation uses fixed, hashed row sets in `configs/manifests/`: `test_3000` (rep
 | Claude Sonnet 5, zero-shot | 0.6148 | 0.7487 | 0.43610 (measured) |
 | Claude Haiku 4.5, zero-shot | 0.5728 | 0.7210 | 0.52642 (measured) |
 
+The published 0.8091 evaluation used transformers 5.0.0; the served model, which uses the
+training tokenizer (transformers 4.57.6), scores 0.8115 macro-F1 and 0.8740 accuracy on the
+same 3,000 rows.
+
 The fine-tuned encoder beats zero-shot Sonnet 5 and Haiku 4.5 on this task. Sending its
 lowest-confidence 4% of clauses to Sonnet 5 did not improve macro-F1 (+0.0008, 95% CI
 [-0.0060, +0.0072]), so the service uses the encoder alone and marks those clauses
-`needs_review`. The 0.8091 figure was measured with transformers 5.0.0; the transformers
-version used in training and in the live service tokenizes some clauses differently and
-scores 0.8115. REPORT.md explains this, along with the limitations and five bugs found on
-the way.
+`needs_review`. REPORT.md explains the tokenizer difference, the limitations, and five
+bugs found on the way.
 
 The API costs are real spend from the Batch API runs (`results/spend_ledger.jsonl`). The
 local figure is an estimate: the Mac's price spread over its projected lifetime requests,
@@ -76,7 +81,7 @@ uvicorn src.service:create_app --factory --port 8000
 Or with Docker (the model is mounted, not baked in):
 
 ```bash
-docker build -t reasonable-doubt:local . && docker run --rm -p 8000:8000 -v "$PWD/models:/models:ro" reasonable-doubt:local
+docker build -t cost-aware-contract-intelligence:local . && docker run --rm -p 8000:8000 -v "$PWD/models:/models:ro" cost-aware-contract-intelligence:local
 ```
 
 The service answers `POST /classify` with `{"text": "..."}`, plus `/health` and a demo
