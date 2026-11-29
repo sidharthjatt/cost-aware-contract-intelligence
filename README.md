@@ -102,7 +102,7 @@ the first request after a quiet period waits for the same check.
 
 Training needs a Kaggle GPU. Each file in `training/` starts with the `pip install` line to
 run in a first cell. Restart the kernel, then run the file in a second cell. Setting
-`RD_SMOKE=1` first runs a two-minute check of the environment.
+`SMOKE_TEST=1` first runs a two-minute check of the environment.
 
 ## Repository layout
 

@@ -20,7 +20,7 @@ Notebook settings: Accelerator = GPU T4 x2 (the script pins one GPU), Internet =
 
    transformers stays at Kaggle's preinstalled version (5.0.0 at the time of the run).
 
-2. Optional smoke check (about 2 minutes): set RD_SMOKE=1 in the environment, or set
+2. Optional smoke check (about 2 minutes): set SMOKE_TEST=1 in the environment, or set
    SMOKE = True below. It loads the model in 4-bit, wraps it with LoRA, runs one training
    step on 10 rows and generates once, then stops.
 
@@ -30,7 +30,7 @@ Notebook settings: Accelerator = GPU T4 x2 (the script pins one GPU), Internet =
 import os
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"  # pin one GPU before torch is imported
 
-SMOKE = os.environ.get("RD_SMOKE") == "1"
+SMOKE = os.environ.get("SMOKE_TEST") == "1"
 
 
 def smoke_test() -> bool:
@@ -102,11 +102,11 @@ def _params(obj):
     return names
 
 def _resolve(cls, candidates, what):
-    """Pick whichever alias this version actually accepts. Raise if none do."""
+    """Pick whichever alias this version accepts. Raise if none do."""
     have = _params(cls)
     for c in candidates:
         if c in have:
-            print(f"  PREFLIGHT: {cls.__name__}.{what} -> {c!r}")
+            print(f"  Preflight: {cls.__name__}.{what} -> {c!r}")
             return c
     raise RuntimeError(
         f"{cls.__name__} accepts none of {candidates} for {what}. Available "
@@ -118,9 +118,9 @@ def _accepts_var_kwargs(obj):
                for p in inspect.signature(target).parameters.values())
 
 def _require(cls, kwargs, label):
-    """Fail if a kwarg is not accepted. If the callable takes **kwargs, say so —"""
+    """Fail if a kwarg is not accepted. If the callable takes **kwargs, say so."""
     if _accepts_var_kwargs(cls):
-        print(f"  PREFLIGHT: {label} takes **kwargs — NOT VERIFIABLE by introspection "
+        print(f"  Preflight: {label} takes **kwargs, so introspection cannot check it "
               f"({len(kwargs)} kwargs unchecked)")
         return
     missing = [k for k in kwargs if k not in _params(cls)]
@@ -128,7 +128,7 @@ def _require(cls, kwargs, label):
         raise RuntimeError(
             f"{label} does not accept {missing}. Available: "
             f"{sorted(n for n in _params(cls) if not n.startswith('_'))}")
-    print(f"  PREFLIGHT: {label} accepts all {len(kwargs)} kwargs")
+    print(f"  Preflight: {label} accepts all {len(kwargs)} kwargs")
 
 import os, json, gc, hashlib, random, re, shutil, threading, time, unicodedata
 from pathlib import Path
@@ -177,12 +177,12 @@ for k, floor in _MIN.items():
         _bad.append(f"{k}: need >= {'.'.join(map(str, floor))}, running {_ACTUAL[k]}")
 if _bad:
     raise RuntimeError(
-        "VERSION MISMATCH — the pins did not take. " + "; ".join(_bad) +
-        ". Did you run CELL 1 and then RESTART THE KERNEL? pip cannot replace a "
+        "Version mismatch: the pins did not take. " + "; ".join(_bad) +
+        ". Did you run cell 1 and then restart the kernel? pip cannot replace a "
         "package the kernel has already imported, and a half-replaced package is how "
-        "the 'velora_config' crash happened. PREFLIGHT previously passed while running "
-        "versions that were never introspected — this check exists so that cannot recur.")
-print("  PREFLIGHT: versions match the pins")
+        "the 'velora_config' crash happened. The preflight once passed with versions "
+        "that were never checked; this check stops that from happening again.")
+print("  Preflight: versions match the pins")
 
 import importlib.metadata as _md, pathlib as _pl
 
@@ -190,29 +190,29 @@ for _k, _mod in (("transformers", _tf), ("trl", _trl), ("peft", _peft)):
     _meta = _md.version(_k)
     if _meta != _mod.__version__:
         raise RuntimeError(
-            f"MIXED INSTALL — {_k}: dist-info says {_meta}, imported module says "
+            f"Mixed install of {_k}: dist-info says {_meta}, imported module says "
             f"{_mod.__version__}. One of pip's writes did not complete, or the kernel "
             f"holds an older module than the metadata on disk. Restart the kernel; if "
             f"it persists, start a fresh session. Module file: {_mod.__file__}")
-print(f"  PREFLIGHT: dist-info == __version__ for transformers, trl, peft")
+print(f"  Preflight: dist-info == __version__ for transformers, trl, peft")
 
 _bnb_path = _pl.Path(_peft.__file__).parent / "tuners" / "lora" / "bnb.py"
 if not _bnb_path.exists():
-    raise RuntimeError(f"peft layout unexpected: {_bnb_path} missing — cannot verify "
-                       "the mixed-install crash site. Do not proceed blind.")
+    raise RuntimeError(f"peft layout unexpected: {_bnb_path} is missing, so "
+                       "the mixed-install crash site cannot be checked. Do not go on without it.")
 _uses = "velora_config" in _bnb_path.read_text()
 _has = "velora_config" in LoraConfig.__dataclass_fields__
 if _uses != _has:
     raise RuntimeError(
-        f"MIXED PEFT INSTALL — bnb.py references velora_config: {_uses}, but "
+        f"Mixed peft install: bnb.py references velora_config: {_uses}, but "
         f"LoraConfig defines it: {_has}. These come from different peft versions. This "
-        f"is the exact AttributeError that killed two Kaggle sessions. Re-run CELL 1 "
-        f"and RESTART THE KERNEL.")
-print(f"  PREFLIGHT: peft crash site consistent (bnb.py uses velora_config={_uses}, "
+        f"is the same AttributeError that ended two Kaggle sessions. Re-run cell 1 "
+        f"and restart the kernel.")
+print(f"  Preflight: peft crash site consistent (bnb.py uses velora_config={_uses}, "
       f"LoraConfig defines it={_has})")
 
-print(f"  PREFLIGHT: peft.__file__ = {_peft.__file__}")
-print("PREFLIGHT — validating every third-party signature before anything expensive")
+print(f"  Preflight: peft.__file__ = {_peft.__file__}")
+print("Preflight: checking every third-party signature before anything expensive")
 
 SEQ_LEN_KW = _resolve(SFTConfig, ["max_length", "max_seq_length"], "sequence length")
 
@@ -231,27 +231,27 @@ _require(AutoModelForCausalLM.from_pretrained, ["device_map","quantization_confi
 
 _f = SFTConfig.__dataclass_fields__
 assert _f["packing"].default is False, (
-    "SFTConfig.packing defaults True in this version — packing concatenates examples "
-    "into fixed blocks, so the LABEL would no longer sit at the end of its own prompt.")
+    "SFTConfig.packing defaults to True in this version. Packing concatenates examples "
+    "into fixed blocks, so the label would no longer sit at the end of its own prompt.")
 assert _f["dataset_text_field"].default == "text", (
     f"dataset_text_field default is {_f['dataset_text_field'].default!r}, not 'text'")
-print(f"  PREFLIGHT: packing={_f['packing'].default}, "
+print(f"  Preflight: packing={_f['packing'].default}, "
       f"dataset_text_field={_f['dataset_text_field'].default!r}, "
       f"{SEQ_LEN_KW} default={_f[SEQ_LEN_KW].default} (we override it)")
 _cap = torch.cuda.get_device_capability(0) if torch.cuda.is_available() else None
 _bf16_ok = torch.cuda.is_bf16_supported() if torch.cuda.is_available() else False
 _cfg_dtype = AutoConfig.from_pretrained(MODEL).dtype
-print(f"  PREFLIGHT: devices visible={torch.cuda.device_count()} "
+print(f"  Preflight: devices visible={torch.cuda.device_count()} "
       f"(CUDA_VISIBLE_DEVICES={os.environ.get('CUDA_VISIBLE_DEVICES')!r})")
-print(f"  PREFLIGHT: gpu={torch.cuda.get_device_name(0) if _cap else 'NONE'} "
-      f"sm_{_cap[0]}{_cap[1]}" if _cap else "  PREFLIGHT: NO GPU")
-print(f"  PREFLIGHT: model config dtype={_cfg_dtype} -> OVERRIDDEN with "
+print(f"  Preflight: gpu={torch.cuda.get_device_name(0) if _cap else 'none'} "
+      f"sm_{_cap[0]}{_cap[1]}" if _cap else "  Preflight: no GPU")
+print(f"  Preflight: model config dtype={_cfg_dtype} -> overridden with "
       f"MODEL_DTYPE={MODEL_DTYPE} | COMPUTE_DTYPE={COMPUTE_DTYPE} | "
       f"fp16={USE_FP16} bf16={USE_BF16} | bf16 supported here={_bf16_ok}")
-assert torch.cuda.is_available(), "no GPU — set Accelerator to GPU"
+assert torch.cuda.is_available(), "no GPU found; set Accelerator to GPU"
 assert torch.cuda.device_count() == 1, (
     f"{torch.cuda.device_count()} GPUs visible. CUDA_VISIBLE_DEVICES must pin exactly "
-    f"one BEFORE torch is imported, or Trainer wraps the 4-bit model in DataParallel "
+    f"one before torch is imported, or Trainer wraps the 4-bit model in DataParallel "
     f"(its guard only tests is_loaded_in_8bit) and doubles the effective batch to 32.")
 assert MODEL_DTYPE == COMPUTE_DTYPE, (
     f"MODEL_DTYPE {MODEL_DTYPE} != COMPUTE_DTYPE {COMPUTE_DTYPE}; bnb dequantises into "
@@ -262,15 +262,15 @@ if USE_BF16 and not _bf16_ok:
     raise RuntimeError("bf16 requested on hardware that does not support it")
 if MODEL_DTYPE is torch.bfloat16 and not _bf16_ok:
     raise RuntimeError(f"MODEL_DTYPE is bf16 but this GPU (sm_{_cap[0]}{_cap[1]}) "
-                       f"cannot do bf16 — this is the dtype='auto' trap")
-print("  PREFLIGHT: precision and device agree")
-print("PREFLIGHT PASSED\n")
+                       f"cannot do bf16 (this is the dtype='auto' trap)")
+print("  Preflight: precision and device agree")
+print("Preflight passed\n")
 
 REPORTING = {"test_3000", "test_stratified_764", "test"}
 THRESHOLD = {"dev_2000", "validation", "dev"}
 def assert_selection_split(n):
-    if n in REPORTING: raise RuntimeError(f"REFUSING: {n!r} is a REPORTING split")
-    if n in THRESHOLD: raise RuntimeError(f"REFUSING: {n!r} is THRESHOLD-only")
+    if n in REPORTING: raise RuntimeError(f"{n!r} is a reporting split; it cannot be used here")
+    if n in THRESHOLD: raise RuntimeError(f"{n!r} is for threshold calibration only")
     return n
 assert_selection_split("train_holdout_3000")
 
@@ -329,9 +329,9 @@ for _s in range(0, len(train_txt), 2000):
               tok(train_txt["text"][_s:_s+2000], add_special_tokens=False)["input_ids"]]
 _lens = np.array(_lens)
 print(f"  train token length: mean {_lens.mean():.0f} p99 {np.percentile(_lens,99):.0f} "
-      f"MAX {_lens.max()}  |  over MAX_LEN: {(_lens > MAX_LEN).sum()}")
+      f"max {_lens.max()}  |  over MAX_LEN: {(_lens > MAX_LEN).sum()}")
 assert (_lens > MAX_LEN).sum() == 0, (
-    f"{(_lens > MAX_LEN).sum()} training examples exceed MAX_LEN={MAX_LEN}. The LABEL is "
+    f"{(_lens > MAX_LEN).sum()} training examples exceed MAX_LEN={MAX_LEN}. The label is "
     f"at the end of every example, so these would train on a prompt with no answer. "
     f"Raise MAX_LEN to at least {int(_lens.max())}.")
 
@@ -344,8 +344,8 @@ _IN_NB = Path("/kaggle/input/notebooks")
 _RESTORE_GLOBS = ["t1_ck_*", "t1_adapter_*", "tier1_seed*.json",
                   "tier1_preds_seed*.json", "t1_progress_*.json"]
 _attached = sorted(d for d in _IN_NB.glob("*/*") if d.is_dir()) if _IN_NB.exists() else []
-print("\n=== RESTORE ===")
-print(f"attached notebook inputs: {[str(d) for d in _attached] or 'NONE'}")
+print("\nRestore")
+print(f"attached notebook inputs: {[str(d) for d in _attached] or 'none'}")
 
 _sources = [d for d in _attached if any(any(d.glob(g)) for g in _RESTORE_GLOBS)]
 if len(_sources) > 1:
@@ -370,19 +370,19 @@ if _sources:
 elif _attached:
     raise RuntimeError(
         f"A notebook input is attached but contains no Tier 1 artefacts "
-        f"{_RESTORE_GLOBS}. Refusing to start fresh, because that is indistinguishable "
-        f"from a working resume until 13.4h have been spent.\n"
+        f"{_RESTORE_GLOBS}. Not starting fresh, because that would look the same "
+        f"as a working resume until 13.4h have been spent.\n"
         f"Attached: {[str(d) for d in _attached]}\n"
         f"Contents: { {str(d): sorted(x.name for x in d.iterdir())[:20] for d in _attached} }")
 else:
     if RESUME_TOTAL_STEPS_AT_LEAST > 0:
         raise RuntimeError(
             f"RESUME_TOTAL_STEPS_AT_LEAST is {RESUME_TOTAL_STEPS_AT_LEAST}, so this is "
-            f"not the first commit — but NO notebook input is attached and there is "
+            f"not the first commit, but no notebook input is attached and there is "
             f"nothing to resume from. Attach this notebook's latest version: "
             f"File -> Add input -> Your Work -> Notebook.")
     print("no notebook input attached and RESUME_TOTAL_STEPS_AT_LEAST=0 -> first "
-          "commit, starting fresh. Correct ONLY for the very first commit.")
+          "commit, starting fresh. This is correct only for the very first commit.")
 
 def _progress():
     """Per-seed {seed: global_step} from the progress files, and their total."""
@@ -392,8 +392,8 @@ def _progress():
             d = json.loads(f.read_text()); out[int(d["seed"])] = int(d["global_step"])
         except Exception as e:
             raise RuntimeError(f"progress file {f} is unreadable ({e!r}). It is the "
-                               f"record the resume guard depends on; refusing to "
-                               f"continue and treat a missing number as zero.")
+                               f"record the resume guard depends on; stopping rather "
+                               f"than treating a missing number as zero.")
     return out, sum(out.values())
 
 _prog, _restored_total = _progress()
@@ -405,16 +405,16 @@ print(f"RESUME_TOTAL_STEPS_AT_LEAST: {RESUME_TOTAL_STEPS_AT_LEAST}")
 if _restored_total < RESUME_TOTAL_STEPS_AT_LEAST:
     raise RuntimeError(
         f"Restored total is {_restored_total} steps, but the previous commit reported "
-        f"{RESUME_TOTAL_STEPS_AT_LEAST}. The attached notebook input is STALE. Attach "
+        f"{RESUME_TOTAL_STEPS_AT_LEAST}. The attached notebook input is stale. Attach "
         f"this notebook's newest version. Without this check the run would resume from "
         f"{_restored_total} every commit and never finish, looking normal throughout.")
-print("=== RESTORE OK ===\n")
+print("Restore done\n")
 
 _HB = {"phase": "cell-2 start", "step": None, "total": None,
        "t0": time.time(), "t_train": None}
 
 def _heartbeat_loop(interval_s=120):
-    """Print liveness from a DAEMON THREAD, not a Trainer callback."""
+    """Print liveness from a daemon thread, not a Trainer callback."""
     while True:
         time.sleep(interval_s)
         el = (time.time() - _HB["t0"]) / 60
@@ -432,7 +432,7 @@ print("[heartbeat] thread started; prints every 2 min regardless of Trainer stat
       flush=True)
 
 class FlushingLog(TrainerCallback):
-    """Re-emit Trainer's log dict on stdout WITH flush."""
+    """Repeat Trainer's log dict on stdout, with flush."""
     def on_train_begin(self, args, state, control, **kw):
         _HB["phase"] = "training"; _HB["total"] = int(state.max_steps)
         _HB["t_train"] = time.time(); _HB["step"] = int(state.global_step)
@@ -445,7 +445,7 @@ class FlushingLog(TrainerCallback):
         print(f"[save] checkpoint at step {state.global_step}", flush=True)
 
 class CommitStepBudget(TrainerCallback):
-    """Stop after RUN_STEP_BUDGET steps IN THIS COMMIT, saving at the stop point."""
+    """Stop after RUN_STEP_BUDGET steps in this commit, saving at the stop point."""
     used = 0
 
     def on_step_end(self, args, state, control, **kw):
@@ -463,7 +463,7 @@ for seed in SEEDS:
     if done.exists():
         print(f"seed {seed}: complete, skipping"); continue
     if CommitStepBudget.exhausted():
-        print(f"seed {seed}: not started — this commit's step budget is spent")
+        print(f"seed {seed}: not started; this commit's step budget is spent")
         break
     ck = WORK / f"t1_ck_{seed}"; adapter = WORK / f"t1_adapter_{seed}"
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
@@ -473,7 +473,7 @@ for seed in SEEDS:
         bnb_4bit_compute_dtype=COMPUTE_DTYPE, bnb_4bit_use_double_quant=True)
 
     if adapter.exists():
-        print(f"\n=== seed {seed}: adapter exists, SKIPPING TRAINING, going to eval ===")
+        print(f"\nSeed {seed}: adapter exists, skipping training, going to eval")
         from peft import PeftModel
         base = AutoModelForCausalLM.from_pretrained(MODEL, device_map=DEVICE_MAP,
                                                     quantization_config=quant,
@@ -481,7 +481,7 @@ for seed in SEEDS:
         model = PeftModel.from_pretrained(base, str(adapter))
     else:
         resume = ck.exists() and any(ck.glob("checkpoint-*"))
-        print(f"\n=== seed {seed} ({'RESUMING' if resume else 'fresh'}) ===")
+        print(f"\nSeed {seed} ({'resuming' if resume else 'fresh'})")
         _HB["phase"] = f"seed {seed}: 4-bit load"
         base = prepare_model_for_kbit_training(
             AutoModelForCausalLM.from_pretrained(MODEL, device_map=DEVICE_MAP,
@@ -489,7 +489,7 @@ for seed in SEEDS:
                                                  dtype=MODEL_DTYPE))
         tok.padding_side = "right"
         assert tok.padding_side == "right", (
-            "training requires RIGHT padding; left padding corrupts the loss on the "
+            "training requires right padding; left padding corrupts the loss on the "
             "first real token of every padded sequence")
         cfg_kw = dict(output_dir=str(ck), seed=seed, num_train_epochs=EPOCHS,
             learning_rate=LR, per_device_train_batch_size=BS,
@@ -533,9 +533,9 @@ for seed in SEEDS:
         _prev_for_seed = _prog.get(seed, 0)
         if not (_end_step > _start_step and _end_step > _prev_for_seed):
             raise RuntimeError(
-                f"seed {seed} made NO PROGRESS: started {_start_step}, ended {_end_step}, "
+                f"seed {seed} made no progress: started {_start_step}, ended {_end_step}, "
                 f"previous commit recorded {_prev_for_seed}. The chain has stalled. Do "
-                f"not chain another commit onto this output — it would repeat this "
+                f"not chain another commit onto this output; it would repeat this "
                 f"commit forever while looking like a normal resume.")
 
         (WORK / f"t1_progress_{seed}.json").write_text(json.dumps(
@@ -544,16 +544,16 @@ for seed in SEEDS:
 
         if _end_step < _total:
             print("\n" + "=" * 70)
-            print(f"STEP BUDGET REACHED — seed {seed} is at {_end_step}/{_total}, "
+            print(f"Step budget reached: seed {seed} is at {_end_step}/{_total}, "
                   f"{_total - _end_step} steps remain (~{(_total-_end_step)/0.07/3600:.1f}h)")
             _, _new_total = _progress()
-            print("This commit is FINISHED and its output is complete. To continue:")
+            print("This commit is finished and its output is complete. To continue:")
             print(f"  1. set RESUME_TOTAL_STEPS_AT_LEAST = {_new_total}")
             print(f"  2. Save Version -> Save & Run All (Commit)")
             print(f"     Step 1 is also the real edit Kaggle needs: a +0 -0 diff is")
             print(f"     skipped with 'Ran in 0 seconds'.")
-            print(f"     The attached notebook input tracks the LATEST version")
-            print(f"     (measured 2026-09-08), so it does NOT need re-attaching —")
+            print(f"     The attached notebook input tracks the latest version")
+            print(f"     (measured 2026-09-08), so it does not need re-attaching;")
             print(f"     attach it once, on the second commit.")
             print("=" * 70)
             del trainer
@@ -594,7 +594,7 @@ for seed in SEEDS:
         except torch.cuda.OutOfMemoryError:
             torch.cuda.empty_cache(); gc.collect()
             if eval_bs == 1:
-                raise RuntimeError("OOM at eval batch size 1 — cannot proceed")
+                raise RuntimeError("OOM at eval batch size 1; cannot go on")
             eval_bs = max(1, eval_bs // 2)
             print(f"  OOM -> halving eval batch to {eval_bs} and retrying", flush=True)
             continue
@@ -622,4 +622,4 @@ for seed in SEEDS:
     done.write_text(json.dumps(res, indent=2)); print(json.dumps(res, indent=2))
     del model, base; gc.collect(); torch.cuda.empty_cache()
 
-print("\nDONE — download /kaggle/working/tier1_*.json and t1_adapter_* dirs")
+print("\nDone. Download /kaggle/working/tier1_*.json and t1_adapter_* dirs")

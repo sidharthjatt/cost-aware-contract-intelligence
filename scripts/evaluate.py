@@ -621,7 +621,7 @@ def report_inputs() -> None:
 
 
 def report_figures() -> None:
-    """Redraw the five REPORT figures from committed results JSON."""
+    """Redraw the five figures in REPORT.md from the committed results JSON."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
