@@ -14,7 +14,8 @@ heavily imbalanced.
 
 ## 2. What is served
 
-The served model is DeBERTa-v3-base, E1b seed 1 (10 epochs), exported to ONNX FP32 and run
+The served model is DeBERTa-v3-base, E1b seed 1 (E1b is the 10-epoch encoder run, see
+section 10), exported to ONNX FP32 and run
 on CPU. It scores macro-F1 0.8091 and accuracy 0.8733 on `test_3000`. That is one seed,
 measured with the transformers 5.0.0 tokenizer (section 6). Escalation to Claude is off, and
 low-confidence clauses are returned with `needs_review: true`.
@@ -36,8 +37,8 @@ minutes later. Warm requests take 0.2 to 0.3 seconds. The service needs 4 GiB of
 | Model | macro-F1 | accuracy | USD per 1,000 clauses |
 |---|---|---|---|
 | Encoder, ONNX FP32 (served, 1 seed) | 0.8091 | 0.8733 | 0.00088 (estimate) |
-| Encoder, ONNX INT8, 3 seeds (E1b) | 0.7987 ± 0.0070 | | |
-| Qwen2.5-1.5B QLoRA, 1 seed (E4) | 0.7254 | | |
+| Encoder, ONNX INT8, 3 seeds (E1b) | 0.7987 ± 0.0070 | 0.8718 ± 0.0013 | not recorded |
+| Qwen2.5-1.5B QLoRA, 1 seed (E4) | 0.7254 | 0.8313 | not measured |
 | Claude Sonnet 5, zero-shot | 0.6148 | 0.7487 | 0.43610 |
 | Claude Haiku 4.5, zero-shot | 0.5728 | 0.7210 | 0.52642 |
 
@@ -96,8 +97,8 @@ is 0.923.
 
 ![Reliability diagram](docs/figures/reliability_fp32.png)
 
-Six classes have F1 1.0. Two of them, *Books* and *Qualifications*, have only one test
-example, and the results file lists the first five alphabetically. The weakest classes are
+Six classes reach F1 1.0, two of them (*Books* and *Qualifications*) with only one test
+example each. The results file lists the first five of the six alphabetically. The weakest classes are
 *Assigns* (0.0, one example), *Applicable Laws* (0.14, 16 examples, 11 of them predicted as
 *Governing Laws*), *Powers* (0.22), *Venues* (0.44) and *Agreements* (0.46).
 
@@ -105,7 +106,7 @@ example, and the results file lists the first five alphabetically. The weakest c
 
 INT8 can fail without any error on some CPUs. On Kaggle's Intel Xeon, which has AVX-512 but
 not AVX-512 VNNI, the INT8 build of the served weights scored macro-F1 0.000166, which is
-chance. The FP32 build scored 0.8115 in the same process. In a Linux aarch64 container on the
+effectively zero. The FP32 build scored 0.8115 in the same process. In a Linux aarch64 container on the
 Mac, INT8 scored 0.64 on the 200 canary rows against 0.90 on macOS. This is why the service
 runs FP32 and why it checks itself at startup.
 
@@ -213,6 +214,18 @@ Accept rules were written before each run. The full record is
 Three planned experiments were never run: E2 (class-weighted loss), E7 (shorter maximum
 length) and C1 (whether thresholds hold across different calibration sets). The E6 frontier
 code is available at the `pre-simplify` tag.
+
+### Project rules
+
+A few files in `results/` and `configs/manifests/` refer to the project's working rules by
+number. They mean:
+
+- Rule 1: router thresholds are calibrated on the dev split (`dev_2000`) only, never on test.
+- Rule 12: `results/spend_ledger.jsonl` is tracked in git and append-only. Rows are never
+  rewritten or deleted; a mistake is corrected by adding a reversing row.
+
+References such as "PREREGISTRATION 3t" or "§3bl" point to sections of PREREGISTRATION.md at
+the `pre-simplify` tag.
 
 ## 11. Reproduction
 

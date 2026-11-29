@@ -43,8 +43,8 @@ small JSON files in `results/` hold every number quoted here and in REPORT.md.
 | Model | macro-F1 | accuracy | USD per 1,000 clauses |
 |---|---|---|---|
 | DeBERTa-v3-base, ONNX FP32 (served, 1 seed) | 0.8091 | 0.8733 | 0.00088 (estimate) |
-| Same architecture, ONNX INT8, mean of 3 seeds | 0.7987 ± 0.0070 | | |
-| Qwen2.5-1.5B QLoRA (1 seed) | 0.7254 | | |
+| Same architecture, ONNX INT8, mean of 3 seeds | 0.7987 ± 0.0070 | 0.8718 ± 0.0013 | not recorded |
+| Qwen2.5-1.5B QLoRA (1 seed) | 0.7254 | 0.8313 | not measured |
 | Claude Sonnet 5, zero-shot | 0.6148 | 0.7487 | 0.43610 (measured) |
 | Claude Haiku 4.5, zero-shot | 0.5728 | 0.7210 | 0.52642 (measured) |
 
@@ -61,6 +61,8 @@ limitations and five bugs found along the way.
 The API costs are what the Batch API runs actually cost (`results/spend_ledger.jsonl`).
 The local cost is an estimate: the Mac's price spread over its expected lifetime of
 requests, plus measured chip power at an assumed electricity price of $0.0847/kWh.
+Haiku cost more per clause than Sonnet because its 793-token prompt prefix is below
+Haiku's 4,096-token cache minimum, so nothing was cached (details in REPORT.md).
 
 ## Running it
 
