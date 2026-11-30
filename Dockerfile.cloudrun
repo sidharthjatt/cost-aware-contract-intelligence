@@ -5,6 +5,9 @@
 # build time (revision pinned in src/data.py) so the startup canary has it.
 #
 #   docker buildx build --platform linux/amd64 -f Dockerfile.cloudrun -t IMAGE --push .
+#
+# Deploy with --no-cpu-throttling. With the CPU throttled between requests, the startup
+# canary took about 11.5 minutes on a cold start instead of about 1.5.
 
 FROM python:3.11-slim
 
